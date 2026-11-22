@@ -26,8 +26,9 @@ services:
       MYSQL_PASSWORD: ${LOCAL_DB_PASSWORD:-bbcinema-local}
       TZ: Asia/Ho_Chi_Minh
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    # Reachable from this computer only (for DBeaver etc.), never from the network.
     ports:
-      - "${MYSQL_PORT:-3307}:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:

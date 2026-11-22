@@ -22,6 +22,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import java.io.IOException;
@@ -36,6 +38,27 @@ import java.nio.charset.StandardCharsets;
 @EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
+
+    /**
+     * Where pages may load things from. Scripts, styles and fonts come from this server (webjars) apart from Google
+     * Fonts; images may be any HTTPS address (posters, banners, map tiles); only YouTube trailers may be framed.
+     * Inline scripts and styles are still used by the templates, hence 'unsafe-inline'.
+     */
+    static final String CONTENT_SECURITY_POLICY = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline'",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com data:",
+            "img-src 'self' data: blob: https:",
+            "media-src 'self' blob:",
+            "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "frame-ancestors 'self'");
+
+    /** Camera (ticket scanner) and location (nearest cinema) for this site only; nothing else. */
+    static final String PERMISSIONS_POLICY = "camera=(self), geolocation=(self), microphone=(), payment=(), usb=()";
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomUserDetailsService userDetailsService;
@@ -118,7 +141,11 @@ public class SecurityConfig {
                                 request.getContextPath() + ("internal".equals(request.getParameter("area"))
                                         ? "/internal/login?logout" : "/?logout"))))
                 .addFilterBefore(jwtAuthenticationFilter, org.springframework.security.web.authentication.logout.LogoutFilter.class)
-                .headers(h -> h.frameOptions(f -> f.sameOrigin()));
+                .headers(h -> h
+                        .frameOptions(f -> f.sameOrigin())
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                        .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY)));
         if (googleClients.getIfAvailable() != null) {
             http.oauth2Login(o -> o
                     .loginPage("/login")

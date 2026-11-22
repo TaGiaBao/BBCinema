@@ -30,6 +30,19 @@ class SecurityIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void pagesSendSecurityHeaders() throws Exception {
+        for (String path : new String[]{"/", "/api/movies"}) {
+            mvc.perform(get(path))
+                    .andExpect(header().string("Content-Security-Policy", containsString("object-src 'none'")))
+                    .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'self'")))
+                    .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
+                    .andExpect(header().string("Permissions-Policy", containsString("camera=(self)")))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                    .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));
+        }
+    }
+
+    @Test
     void memberPagesRedirectToLoginWithReturnAddress() throws Exception {
         mvc.perform(get("/member/bookings"))
                 .andExpect(status().is3xxRedirection())
