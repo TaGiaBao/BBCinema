@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 import java.util.List;
 
-/** Adds data that the header of every page needs: the cinema list and the chosen cinema. */
 @ControllerAdvice(basePackages = "com.bbcinema.web")
 @RequiredArgsConstructor
 public class GlobalModelAdvice {
@@ -33,10 +32,6 @@ public class GlobalModelAdvice {
         return cinemaService.resolveSelected(cinemaId).orElse(null);
     }
 
-    /**
-     * False until the visitor has picked a cinema (the cookie is missing or points to a closed
-     * cinema); the customer layout then asks where they want to watch.
-     */
     @ModelAttribute("cinemaChosen")
     public boolean cinemaChosen(@CookieValue(name = CINEMA_COOKIE, required = false) Long cinemaId) {
         return cinemaId != null && cinemaService.findActive().stream().anyMatch(c -> c.getId().equals(cinemaId));
@@ -47,7 +42,6 @@ public class GlobalModelAdvice {
         return principal;
     }
 
-    /** The till shift a counter staff member is working in, or null (always null for other roles). */
     @ModelAttribute("openShift")
     public com.bbcinema.entity.CounterShift openShift(@AuthenticationPrincipal AppUserPrincipal principal) {
         if (principal == null || principal.getRole() != com.bbcinema.entity.enums.Role.STAFF) {
@@ -56,7 +50,6 @@ public class GlobalModelAdvice {
         return shiftService.findOpen(principal.getId()).orElse(null);
     }
 
-    /** Number of days shown in the date strips, also read by the "Mua vé" popup script. */
     @ModelAttribute("bookingDays")
     public int bookingDays() {
         return ShowtimeService.BOOKING_WINDOW_DAYS;
@@ -67,7 +60,6 @@ public class GlobalModelAdvice {
         return com.bbcinema.config.I18n.isEnglish() ? "en" : "vi";
     }
 
-    /** Texts used by the page scripts (keys starting with "js."), in the visitor's language. */
     @ModelAttribute("jsMessages")
     public java.util.Map<String, String> jsMessages() {
         java.util.Locale locale = com.bbcinema.config.I18n.currentLocale();
@@ -92,10 +84,6 @@ public class GlobalModelAdvice {
         return request.getRequestURI();
     }
 
-    /**
-     * Spring does not run the @ModelAttribute methods for @ExceptionHandler views, but the error page uses the
-     * same layout: fill the model by hand so a "not found" page renders instead of failing.
-     */
     public void addTo(org.springframework.ui.Model model, HttpServletRequest request) {
         Long cinemaId = null;
         if (request.getCookies() != null) {
@@ -104,7 +92,6 @@ public class GlobalModelAdvice {
                     try {
                         cinemaId = Long.valueOf(c.getValue());
                     } catch (NumberFormatException ignored) {
-                        // a bad cookie is the same as none
                     }
                 }
             }

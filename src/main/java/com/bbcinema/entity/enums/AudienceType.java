@@ -1,9 +1,5 @@
 package com.bbcinema.entity.enums;
 
-/**
- * Who a counter ticket is for. Discounted types are sold at the counter only, where staff can see the customer and
- * ask for a student card or ID; online sales are always {@link #ADULT}.
- */
 public enum AudienceType {
     ADULT("Người lớn"),
     STUDENT("HSSV"),

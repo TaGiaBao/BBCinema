@@ -32,7 +32,6 @@ public class Post {
     @Column(length = 500)
     private String summary;
 
-    /** Long text: length 20,000 makes Hibernate use a TEXT column on MySQL. */
     @Lob
     @Column(nullable = false, length = 20000)
     private String content;

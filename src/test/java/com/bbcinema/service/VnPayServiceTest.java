@@ -35,7 +35,6 @@ class VnPayServiceTest {
 
     @Test
     void hmacMatchesKnownValue() {
-        // Reference value computed with: echo -n "abc" | openssl dgst -sha512 -hmac "key"
         assertThat(VnPayService.hmacSha512("key", "abc"))
                 .isEqualTo("3926a207c8c42b0c41792cbd3e1a1aaaf5f7a25704f62dfc939c4987dd7ce060009c5bb1c2447355b3216f10b537e9afa7b64a4e5391b0d631172d07939e087a");
     }
@@ -159,7 +158,6 @@ class VnPayServiceTest {
         assertThat(result.validSignature()).isTrue();
         assertThat(result.success()).isFalse();
         assertThat(result.message()).contains("hoàn tiền");
-        // Recorded so the cinema can find and refund it.
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.FAILED);
         assertThat(payment.getGatewayTransactionNo()).isEqualTo("888");
         verify(bookingService, never()).confirmPayment(any(), any(), any(), any());

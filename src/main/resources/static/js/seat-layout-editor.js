@@ -1,6 +1,3 @@
-// Drag-and-drop seat layout editor for admins (admin/cinemas/room.html).
-// The layout is edited in the browser and saved in one request: POST {saveUrl} with every seat
-// as {id, row, number, type, active, x, y}. The server checks it again (RoomService.saveLayout).
 (function () {
   'use strict';
 
@@ -11,7 +8,7 @@
 
   const MAX_COLS = 40;
   const MAX_ROWS = 30;
-  const MARGIN = 2;          // empty columns/rows kept around the seats so there is room to drag
+  const MARGIN = 2;
   const TYPE_LABEL = { STANDARD: 'Thường', VIP: 'VIP', COUPLE: 'Đôi' };
 
   const board = root.querySelector('[data-role="board"]');
@@ -22,17 +19,15 @@
   const addType = root.querySelector('[data-role="add-type"]');
   const selectionTools = root.querySelectorAll('[data-role="selection-tools"] button');
 
-  let seats = [];            // {key, id, row, number, type, active, x, y}
-  let used = new Set();      // seat ids that some showtime uses: cannot be deleted
-  let locked = new Set();    // seat ids held or sold for an upcoming showtime: cannot be renamed
-  let selected = new Set();  // seat keys
+  let seats = [];
+  let used = new Set();
+  let locked = new Set();
+  let selected = new Set();
   let history = [];
   let dirty = false;
   let nextKey = 1;
   let cols = 12;
   let rows = 10;
-
-  // ------------------------------------------------------------------ helpers
 
   const width = (s) => (s.type === 'COUPLE' ? 2 : 1);
   const label = (s) => s.row + s.number;
@@ -74,7 +69,6 @@
     render();
   }
 
-  /** Cells taken by seats, except the ones in `ignore` (keys). */
   function occupied(ignore) {
     const cells = new Map();
     seats.forEach((s) => {
@@ -88,7 +82,6 @@
     return cells;
   }
 
-  /** Checks that the given seats, at their proposed spots, fit and do not overlap the others. */
   function fits(moved, ignore) {
     const cells = occupied(ignore);
     const mine = new Set();
@@ -119,7 +112,6 @@
     return s ? s.row : '';
   }
 
-  /** Next row letter not used yet (A, B, ... Z, AA, AB ...). */
   function unusedRowLetter() {
     const taken = new Set(seats.map((s) => s.row));
     for (let i = 0; i < 26 * 27; i++) {
@@ -131,8 +123,6 @@
     }
     return 'Z';
   }
-
-  // ------------------------------------------------------------------ drawing
 
   function render() {
     const maxX = seats.reduce((m, s) => Math.max(m, s.x + width(s)), 0);
@@ -185,8 +175,6 @@
       + (dirty ? ' · chưa lưu' : '');
     selectionTools.forEach((b) => { b.disabled = selected.size === 0; });
   }
-
-  // ------------------------------------------------------------------ editing actions
 
   function moveSelection(dx, dy) {
     const chosen = selectedSeats();
@@ -245,7 +233,6 @@
     render();
   }
 
-  /** Renames the chosen seats: one row letter, numbered left to right (by line, then column). */
   function renameRow() {
     const chosen = selectedSeats().sort((a, b) => a.y - b.y || a.x - b.x);
     if (!chosen.length) {
@@ -277,7 +264,6 @@
     render();
   }
 
-  /** Letters A, B, C... from the screen backwards, seats numbered from the left. */
   function renumberAll() {
     const lines = [...new Set(seats.map((s) => s.y))].sort((a, b) => a - b);
     const planned = new Map();
@@ -340,8 +326,6 @@
       setStatus('Không kết nối được máy chủ, sơ đồ chưa được lưu.', 'error');
     }
   }
-
-  // ------------------------------------------------------------------ mouse, touch, keyboard
 
   const mode = () => root.querySelector('input[name="mode"]:checked').value;
   let drag = null;

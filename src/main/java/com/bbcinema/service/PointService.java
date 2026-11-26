@@ -16,10 +16,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Reward points. Members earn a percentage of what they pay (default 5%), counted in points of
- * 1,000 VND, and can spend points on later orders up to a share of the order (default 50%).
- */
 @Service
 @RequiredArgsConstructor
 public class PointService {
@@ -28,14 +24,12 @@ public class PointService {
     private final AppProperties properties;
     private final Clock clock;
 
-    /** Points earned for paying {@code amount}, e.g. 5% of 200,000đ = 10,000đ = 10 points. */
     public int pointsEarnedFor(BigDecimal amount) {
         BigDecimal value = amount.multiply(BigDecimal.valueOf(properties.points().earnPercent()))
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN);
         return value.divide(BigDecimal.valueOf(properties.points().valuePerPoint()), 0, RoundingMode.DOWN).intValue();
     }
 
-    /** Highest number of points the member may spend on an order of {@code orderAmount}. */
     public int maxRedeemable(User user, BigDecimal orderAmount) {
         BigDecimal cap = orderAmount.multiply(BigDecimal.valueOf(properties.points().maxRedeemPercent()))
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN);

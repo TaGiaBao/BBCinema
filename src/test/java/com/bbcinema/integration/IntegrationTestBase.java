@@ -20,7 +20,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Starts the whole application on an in-memory H2 database and builds test data through the real services. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -55,13 +54,11 @@ abstract class IntegrationTestBase {
         return userRepository.save(user);
     }
 
-    /** A new counter manager (MANAGER, password Secret@123) opens a till shift for the staff member. */
     protected com.bbcinema.entity.CounterShift openShift(User staff, long openingFloat) {
         User manager = account(Role.MANAGER);
         return shiftService.open(staff.getId(), null, manager.getEmail(), "Secret@123", BigDecimal.valueOf(openingFloat));
     }
 
-    /** A counter staff member already in an open shift (float 500,000đ). */
     protected User staffOnShift() {
         User staff = account(Role.STAFF);
         openShift(staff, 500_000);
@@ -73,7 +70,6 @@ abstract class IntegrationTestBase {
         return userService.createAccount(role.name().toLowerCase() + n + "@test.vn", role.getLabel() + " " + n, "Secret@123", role);
     }
 
-    /** A cinema with one 3 x 4 room and a 2D showtime tomorrow at 19:00 (or the given time). */
     protected Showtime showtime(AgeRating rating, LocalDateTime start) {
         pricingService.ensureAllPricesExist(BigDecimal.valueOf(60_000));
         int n = unique();

@@ -38,7 +38,6 @@
             </div>
             <span class="status-pill" th:classappend="'status-' + ${booking.status.name()}" th:text="${booking.status.label}">Đã thanh toán</span>
         </div>
-        <!-- A reminder only: staff decide, check-in is never blocked by the age rating. -->
         <div class="alert alert-warning small mt-3 mb-0" data-role="age-warning" th:if="${booking.showtime.movie.ageRating.minAge > 0}">
             <i class="bi bi-person-vcard"></i>
             <span th:text="'Phim ' + ${booking.showtime.movie.ageRating.name()} + ': kiểm tra căn cước nếu khách trông chưa đủ ' + ${booking.showtime.movie.ageRating.minAge} + ' tuổi.'">Phim T16: kiểm tra căn cước nếu khách trông chưa đủ 16 tuổi.</span>
@@ -59,7 +58,6 @@
             <input type="hidden" name="code" th:value="${booking.code}">
             <button class="btn btn-amber btn-lg" type="submit"><i class="bi bi-check2-circle"></i> Xác nhận vào phòng</button>
         </form>
-        <!-- Staff only take money in: cancelling a paid ticket needs the manager's account. -->
         <details class="mt-3" th:if="${booking.paid and booking.checkedInAt == null}">
             <summary class="small text-danger">Khách muốn huỷ vé và lấy lại tiền (cần quản lý duyệt)</summary>
             <form method="post" th:action="@{/staff/tickets/{c}/refund(c=${booking.code})}" class="border rounded p-3 mt-2"

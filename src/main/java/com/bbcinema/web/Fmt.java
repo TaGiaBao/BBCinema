@@ -9,13 +9,11 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Locale;
 
-/** Formatting helpers for templates, used as ${@fmt.money(price)}. */
 @Component("fmt")
 public class Fmt {
 
     private static final String[] DAY_NAMES = {"Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"};
 
-    /** 120000 -> "120.000đ" */
     public String money(Number amount) {
         if (amount == null) {
             return "0đ";
@@ -26,7 +24,6 @@ public class Fmt {
         return new DecimalFormat("#,##0", symbols).format(value) + "đ";
     }
 
-    /** Stock quantity: 12.500 -> "12,5", 800 -> "800", -0.150 -> "-0,15". */
     public String qty(Number amount) {
         if (amount == null) {
             return "0";
@@ -43,7 +40,6 @@ public class Fmt {
         return com.bbcinema.config.I18n.t("day." + day.getValue(), DAY_NAMES[day.getValue() - 1]);
     }
 
-    /** "Hôm nay", "Ngày mai" or the day name. */
     public String relativeDay(LocalDate date, LocalDate today) {
         if (date.equals(today)) {
             return com.bbcinema.config.I18n.t("day.today", "Hôm nay");
@@ -54,7 +50,6 @@ public class Fmt {
         return dayName(date);
     }
 
-    /** "02:15" style duration for a number of minutes, e.g. 135 -> "2 giờ 15 phút". */
     public String duration(int minutes) {
         int hours = minutes / 60;
         int rest = minutes % 60;
@@ -66,7 +61,6 @@ public class Fmt {
         return rest == 0 ? hours + " " + h : hours + " " + h + " " + rest + " " + m;
     }
 
-    /** Turns a YouTube watch link into an embeddable link; returns null for other links. */
     public String youtubeEmbed(String url) {
         if (url == null) {
             return null;

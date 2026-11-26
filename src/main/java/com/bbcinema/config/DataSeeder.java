@@ -25,18 +25,12 @@ import java.math.RoundingMode;
 import java.time.*;
 import java.util.*;
 
-/**
- * Fills an empty database with demo data: accounts, cinemas, rooms, movies, prices, combos,
- * promotions, news and a week of showtimes. Every night it adds showtimes for the new day, so the
- * demo always has something to book. Turn it off with app.seed-data=false.
- */
 @Slf4j
 @Component
 @Order(1)
 @RequiredArgsConstructor
 public class DataSeeder implements ApplicationRunner {
 
-    /** Marks the payments of sample bookings; their tickets are never e-mailed. */
     public static final String SEED_MARK = "SEED";
 
 
@@ -95,15 +89,12 @@ public class DataSeeder implements ApplicationRunner {
         }
     }
 
-    /** Adds showtimes for the coming week every night at 00:05. */
     @Scheduled(cron = "0 5 0 * * *", zone = "Asia/Ho_Chi_Minh")
     public void nightly() {
         if (properties.seedData()) {
             ensureUpcomingShowtimes();
         }
     }
-
-    // ------------------------------------------------------------------ accounts
 
     private void seedAccounts() {
         userService.createAccount("admin@bbcinema.vn", "Quản trị BBCinema", "Admin@123", Role.ADMIN);
@@ -123,10 +114,6 @@ public class DataSeeder implements ApplicationRunner {
         }
     }
 
-    /**
-     * One counter manager per cinema, the snack-bar item list, and goods-received notes: one approved
-     * (so there is stock) and one waiting for the general manager.
-     */
     private void seedManagersAndStock() {
         List<Cinema> cinemas = cinemaRepository.findAll().stream().sorted(java.util.Comparator.comparing(Cinema::getId)).toList();
         User manager = userService.createAccount("manager@bbcinema.vn", "Lê Quản Lý", "Manager@123", Role.MANAGER);
@@ -137,7 +124,6 @@ public class DataSeeder implements ApplicationRunner {
             User second = userService.createAccount("manager.hd@bbcinema.vn", "Phạm Quản Lý", "Manager@123", Role.MANAGER);
             second.setCinema(cinemas.get(1));
         }
-        // Snack-bar items, each counted in its own unit (corn by kg, soft drinks by can or bottle, crisps by bag).
         Object[][] items = {
                 {"Ngô hạt rang bắp", "kg", "60"}, {"Bơ caramel", "kg", "15"}, {"Hộp bắp giấy", "cái", "1000"},
                 {"Nước ngọt Coca-Cola", "lon", "600"}, {"Nước ngọt Pepsi", "chai", "300"}, {"Bim bim khoai tây", "gói", "200"}};
@@ -150,7 +136,6 @@ public class DataSeeder implements ApplicationRunner {
             delivery.put(id, new BigDecimal((String) item[2]));
             topUp.put(id, new BigDecimal((String) item[2]).divide(BigDecimal.valueOf(2)));
         }
-        // What one portion of each combo takes from the stock.
         Map<String, String[][]> recipes = Map.of(
                 "Bắp ngọt nhỏ", new String[][]{{"Ngô hạt rang bắp", "0.1"}, {"Bơ caramel", "0.02"}, {"Hộp bắp giấy", "1"}},
                 "Combo Solo", new String[][]{{"Ngô hạt rang bắp", "0.15"}, {"Bơ caramel", "0.03"}, {"Hộp bắp giấy", "1"},
@@ -169,7 +154,6 @@ public class DataSeeder implements ApplicationRunner {
                 inventoryService.saveRecipe(combo.getId(), uses);
             }
         }
-        // Each cinema received a first delivery (approved); Cau Giay also has a top-up waiting for approval.
         User admin = userRepository.findByEmailIgnoreCase("admin@bbcinema.vn").orElseThrow();
         for (User m : userRepository.findAll().stream().filter(u -> u.getRole() == Role.MANAGER).toList()) {
             var approved = inventoryService.request(m.getId(), delivery, "Nhập đầu tháng, NCC Phương Nam");
@@ -178,10 +162,7 @@ public class DataSeeder implements ApplicationRunner {
         inventoryService.request(manager.getId(), topUp, "Bổ sung cuối tuần");
     }
 
-    // ------------------------------------------------------------------ prices, combos, promotions
-
     private void seedPrices() {
-        // {standard, vip} for 2D; 3D adds 20,000. Couple seats cost two VIP seats (PricingService).
         Map<String, int[]> base = Map.of(
                 "WEEKDAY_BEFORE_17", new int[]{60_000, 70_000},
                 "WEEKDAY_FROM_17", new int[]{75_000, 85_000},
@@ -206,17 +187,11 @@ public class DataSeeder implements ApplicationRunner {
         pricingService.ensureAllPricesExist(BigDecimal.valueOf(80_000));
     }
 
-    /** Demo holiday price: the weekend price plus 10%, rounded to 1,000đ. */
     static BigDecimal holidayPriceFrom(BigDecimal weekendPrice) {
         return weekendPrice.multiply(BigDecimal.valueOf(11)).divide(BigDecimal.valueOf(10))
                 .divide(BigDecimal.valueOf(1000)).setScale(0, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(1000));
     }
 
-    /**
-     * Public holidays fixed on the solar calendar, each at its next date from today (so a year ahead).
-     * Lunar holidays (Tết, Giỗ Tổ Hùng Vương) and the extra day next to 2/9 change every year; the
-     * admin adds them on the holidays page.
-     */
     private void seedHolidays() {
         LocalDate today = LocalDate.now(clock);
         for (Map.Entry<MonthDay, String> fixed : FIXED_HOLIDAYS.entrySet()) {
@@ -274,8 +249,6 @@ public class DataSeeder implements ApplicationRunner {
         return p;
     }
 
-    // ------------------------------------------------------------------ news and banners
-
     private void seedContent() {
         LocalDateTime now = LocalDateTime.now(clock);
         Object[][] posts = {
@@ -303,7 +276,6 @@ public class DataSeeder implements ApplicationRunner {
             post.setPublishedAt(now.minusDays(i++ * 3L));
             postRepository.save(post);
         }
-        // title, subtitle, English title, English subtitle, picture, link
         String[][] banners = {
                 {"Đặt vé nhanh, chọn ghế đẹp", "Giữ ghế 5 phút, thanh toán trong một bước",
                         "Book fast, pick great seats", "Seats held for 5 minutes, pay in one step",
@@ -327,8 +299,6 @@ public class DataSeeder implements ApplicationRunner {
             bannerRepository.save(banner);
         }
     }
-
-    // ------------------------------------------------------------------ movies
 
     private void seedMovies() {
         Map<String, Genre> genres = new HashMap<>();
@@ -378,25 +348,18 @@ public class DataSeeder implements ApplicationRunner {
         }
     }
 
-    // ------------------------------------------------------------------ cinemas and rooms
-
     private void seedCinemas() {
-        // Approximate map positions of the two addresses, for the "nearest cinema" suggestion.
         Cinema cauGiay = cinema("BBCinema Cầu Giấy", "Tầng 5, 241 Xuân Thủy, Cầu Giấy, Hà Nội", "0243 888 1111", 21.0368, 105.7820);
         Cinema haDong = cinema("BBCinema Hà Đông", "Tầng 4, 10 Quang Trung, Hà Đông, Hà Nội", "0243 888 2222", 20.9714, 105.7788);
-        // Default layout: A-E standard, F-I VIP, couple seats in the last row (J).
         room(cauGiay, "Phòng 1", 10, 12, "F,G,H,I", "J");
         room(cauGiay, "Phòng 2", 10, 12, "F,G,H,I", "J");
         room(cauGiay, "Phòng 3", 9, 10, "F,G,H,I", "");
         room(haDong, "Phòng 1", 10, 12, "F,G,H,I", "J");
         room(haDong, "Phòng 2", 10, 12, "F,G,H,I", "J");
         Room threeD = room(haDong, "Phòng 3 (3D)", 10, 14, "F,G,H,I", "J");
-        // A Lotte-style room made with the layout editor's data: two aisles split the room into
-        // side blocks of 2 seats and a middle block, and a walkway separates standard from VIP.
         addAisles(threeD, new int[]{2, 12}, 5);
     }
 
-    /** Moves seats right of each aisle column one cell further, and seats from walkwayLine down. */
     private void addAisles(Room room, int[] aisleColumns, int walkwayLine) {
         for (Seat seat : room.getSeats()) {
             int x = seat.getGridX();
@@ -437,9 +400,6 @@ public class DataSeeder implements ApplicationRunner {
         return roomService.create(form);
     }
 
-    // ------------------------------------------------------------------ showtimes
-
-    /** Early screenings of the upcoming sequel, shown in the "special" tab. */
     private void seedSpecialShowtimes() {
         Movie premiere = movieRepository.findBySlug("hanh-tinh-lang-im").orElseThrow();
         LocalDate today = LocalDate.now(clock);
@@ -452,10 +412,6 @@ public class DataSeeder implements ApplicationRunner {
         }
     }
 
-    /**
-     * Makes sure every active room has showtimes for the whole booking window (today and the next 13 days). Movies now
-     * showing rotate through the rooms from morning until the last show starting before 22:30.
-     */
     public void ensureUpcomingShowtimes() {
         List<Movie> showing = movieRepository.findByStatusOrderByReleaseDateDesc(MovieStatus.NOW_SHOWING);
         if (showing.isEmpty()) {
@@ -505,9 +461,6 @@ public class DataSeeder implements ApplicationRunner {
         return time.withMinute(0).withSecond(0).withNano(0).plusMinutes(rounded);
     }
 
-    // ------------------------------------------------------------------ sample bookings for the dashboard
-
-    /** Paid orders spread over the last two weeks so the revenue chart is not empty. */
     private void seedSampleBookings() {
         List<User> members = userRepository.findAll().stream()
                 .filter(u -> u.getRole() == Role.USER && u.getBirthDate() != null && u.ageOn(LocalDate.now(clock)) >= 18)
@@ -553,7 +506,6 @@ public class DataSeeder implements ApplicationRunner {
         log.info("Created {} sample paid bookings", made);
     }
 
-    /** A few member reviews so the movie cards show ratings. */
     private void seedReviews() {
         String[][] samples = {
                 {"user@bbcinema.vn", "vet-sang", "5", "Kỹ xảo đẹp, nhạc phim rất cuốn. Đáng xem ở phòng 3D."},

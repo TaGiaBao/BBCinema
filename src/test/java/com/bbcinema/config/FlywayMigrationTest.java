@@ -12,10 +12,6 @@ import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Applies the latest migrations with Flyway to a database already at an older version (H2 in MySQL mode).
- * V1-V14 use MySQL-only syntax, so each test baselines its own database just before the migration it checks.
- */
 class FlywayMigrationTest {
 
     private static final String URL = "jdbc:h2:mem:flyway-check;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
@@ -51,7 +47,7 @@ class FlywayMigrationTest {
             }
             try (ResultSet rs = statement.executeQuery("select print_count, last_printed_at from bookings where id = 1")) {
                 assertThat(rs.next()).isTrue();
-                assertThat(rs.getInt(1)).isZero(); // existing bookings start at "never printed"
+                assertThat(rs.getInt(1)).isZero();
                 assertThat(rs.getObject(2)).isNull();
             }
         }
@@ -80,7 +76,6 @@ class FlywayMigrationTest {
                 assertThat(rs.next()).isTrue();
                 assertThat(rs.getString(1)).isEqualTo("YES");
             }
-            // Existing accounts start without a code (the app gives members one at start-up), and many NULLs are fine.
             try (ResultSet rs = statement.executeQuery("select count(*) from users where member_code is null")) {
                 assertThat(rs.next()).isTrue();
                 assertThat(rs.getInt(1)).isEqualTo(3);
@@ -91,10 +86,6 @@ class FlywayMigrationTest {
         }
     }
 
-    /**
-     * V17 on a database at V16: ticket_prices.day_type (a MySQL enum) accepts HOLIDAY and keeps the
-     * existing rows, and the holidays table refuses a second row for the same date.
-     */
     @Test
     void v17AddsHolidayPricesAndTheHolidaysTable() throws Exception {
         String url = "jdbc:h2:mem:flyway-v17;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
@@ -141,7 +132,6 @@ class FlywayMigrationTest {
     @Test
     void v21CreatesTheAuditLog() throws Exception {
         String url = "jdbc:h2:mem:flyway-check-v21;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
-        // A database already at V20 (Flyway only baselines a schema that has tables).
         try (Connection connection = DriverManager.getConnection(url, "sa", "");
              Statement statement = connection.createStatement()) {
             statement.execute("create table bookings (id bigint primary key)");

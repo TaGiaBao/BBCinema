@@ -22,12 +22,6 @@ public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long
             """)
     List<ShowtimeSeat> findSeatMap(Long showtimeId);
 
-    /**
-     * Loads the requested seats with a row lock (SELECT ... FOR UPDATE). A second buyer asking
-     * for the same seats waits here until the first transaction commits, then sees the new status.
-     * Rows are locked in id order, so two transactions locking overlapping seats (two holds, or a
-     * hold and a holiday re-pricing) wait for each other instead of deadlocking.
-     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select ss from ShowtimeSeat ss join fetch ss.seat
@@ -36,10 +30,6 @@ public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long
             """)
     List<ShowtimeSeat> findForUpdate(Long showtimeId, Collection<Long> ids);
 
-    /**
-     * Ids of the seats of a showtime a customer can pick now: free ones, and held ones whose hold ran
-     * out but has not been released yet (like {@code ShowtimeService.effectiveStatus}). No lock.
-     */
     @Query("""
             select ss.id from ShowtimeSeat ss
             where ss.showtime.id = :showtimeId
@@ -49,10 +39,6 @@ public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long
             """)
     List<Long> findFreeSeatIds(Long showtimeId, LocalDateTime now);
 
-    /**
-     * The different prices of the seats of one type in a showtime a customer can pick now (free, or
-     * held past the hold time), leaving out the given seats.
-     */
     @Query("""
             select distinct ss.price from ShowtimeSeat ss
             where ss.showtime.id = :showtimeId and ss.seat.type = :seatType and ss.id not in :excludedIds
@@ -65,7 +51,6 @@ public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long
 
     long countByShowtimeId(Long showtimeId);
 
-    /** Number of seats of each of these bookings, as rows of [booking id, seat count]. */
     @Query("""
             select ss.booking.id, count(ss) from ShowtimeSeat ss
             where ss.booking.id in :bookingIds
@@ -79,11 +64,9 @@ public interface ShowtimeSeatRepository extends JpaRepository<ShowtimeSeat, Long
             """)
     List<ShowtimeSeat> findExpiredHolds(LocalDateTime now);
 
-    /** Seats of a room that any showtime uses; tickets point to them, so they cannot be deleted. */
     @Query("select distinct ss.seat.id from ShowtimeSeat ss where ss.seat.room.id = :roomId")
     java.util.Set<Long> findSeatIdsUsedInRoom(Long roomId);
 
-    /** Seats of a room that are held or sold for a showtime that has not ended yet. */
     @Query("""
             select distinct ss.seat.id from ShowtimeSeat ss
             where ss.seat.room.id = :roomId and ss.showtime.endTime > :now

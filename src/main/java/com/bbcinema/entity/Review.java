@@ -7,7 +7,6 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/** A member's rating (1-5 stars) and optional comment on a movie they have watched. One per member and movie. */
 @Entity
 @Table(name = "reviews", uniqueConstraints = @UniqueConstraint(columnNames = {"movie_id", "user_id"}))
 @Getter
@@ -33,7 +32,6 @@ public class Review {
     @Column(length = 1000)
     private String comment;
 
-    /** Hidden by an admin (spam, offensive): not shown and not counted in the average. */
     @Column(nullable = false)
     private boolean hidden = false;
 

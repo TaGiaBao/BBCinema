@@ -28,7 +28,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Printing paper tickets of online bookings from the check-in page, the print log and the age reminder. */
 class TicketPrintIntegrationTest extends IntegrationTestBase {
 
     @Autowired TicketPrintService ticketPrintService;
@@ -58,13 +57,11 @@ class TicketPrintIntegrationTest extends IntegrationTestBase {
         mvc.perform(get("/staff/checkin").param("code", booking.getCode()).cookie(staff))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/staff/tickets/" + booking.getCode() + "?from=checkin\"")))
-                // Same tab: coming back to check-in reloads the print status.
                 .andExpect(content().string(not(containsString("target=\"_blank\""))))
                 .andExpect(content().string(containsString("data-role=\"print-link\"")))
                 .andExpect(content().string(containsString("Chưa in vé giấy")))
                 .andExpect(content().string(containsString("class=\"age-badge T16\"")))
                 .andExpect(content().string(containsString(AGE_WARNING_T16)))
-                // The reminder never blocks: the confirm button is still there.
                 .andExpect(content().string(containsString("Xác nhận vào phòng")));
     }
 
@@ -105,7 +102,6 @@ class TicketPrintIntegrationTest extends IntegrationTestBase {
         Booking booking = paidOnline(showtimeTomorrow(AgeRating.P));
         Cookie staff = authCookie(staffOnShift());
 
-        // The ticket page of an online booking prints fine: no cash fields, button wired to the print log.
         mvc.perform(get("/staff/tickets/" + booking.getCode()).cookie(staff))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-print-url=\"/staff/tickets/" + booking.getCode() + "/printed\"")))
@@ -115,7 +111,7 @@ class TicketPrintIntegrationTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("data-role=\"print-warning\"")))
                 .andExpect(content().string(not(containsString("Khách đưa"))))
                 .andExpect(content().string(not(containsString("onclick=\"window.print()\""))));
-        assertThat(printCountOf(booking)).isZero(); // opening the page is not a print
+        assertThat(printCountOf(booking)).isZero();
 
         mvc.perform(post("/staff/tickets/" + booking.getCode() + "/printed").with(csrf()).cookie(staff))
                 .andExpect(status().isOk())
@@ -205,7 +201,6 @@ class TicketPrintIntegrationTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString(back)));
         mvc.perform(get("/staff/tickets/" + booking.getCode()).cookie(staff))
                 .andExpect(content().string(not(containsString("Quay lại soát vé"))));
-        // Anything else is not a destination, just "no flag".
         mvc.perform(get("/staff/tickets/" + booking.getCode()).param("from", "https://evil.example.com").cookie(staff))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Quay lại soát vé"))))
@@ -230,7 +225,6 @@ class TicketPrintIntegrationTest extends IntegrationTestBase {
         ticketPrintService.recordPrint(booking.getCode());
         assertThat(bookingRepository.findDetailedByCode(booking.getCode()).orElseThrow().getVersion()).isEqualTo(versionBefore);
 
-        // Check-in loads the booking, a print commits in another transaction, then check-in commits.
         ExecutorService other = Executors.newSingleThreadExecutor();
         try {
             new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
@@ -248,7 +242,6 @@ class TicketPrintIntegrationTest extends IntegrationTestBase {
 
         Booking stored = bookingRepository.findDetailedByCode(booking.getCode()).orElseThrow();
         assertThat(stored.getCheckedInAt()).isNotNull();
-        // The check-in did not write its stale count back over the print made meanwhile.
         assertThat(stored.getPrintCount()).isEqualTo(2);
     }
 

@@ -22,7 +22,6 @@ public interface BirthdayRewardRepository extends JpaRepository<BirthdayReward, 
             where r.user.id = :userId and r.rewardYear = :year""")
     Optional<BirthdayReward> findForMember(@Param("userId") Long userId, @Param("year") int year);
 
-    /** Gifts of one year, newest first (the admin page shows the latest ones). */
     @Query("""
             select r from BirthdayReward r join fetch r.promotion join fetch r.user
             where r.rewardYear = :year order by r.issuedAt desc, r.id desc""")
@@ -32,10 +31,6 @@ public interface BirthdayRewardRepository extends JpaRepository<BirthdayReward, 
 
     long countByUserId(Long userId);
 
-    /**
-     * Members who should have this year's gift now: enabled members with a confirmed e-mail whose birthday is in
-     * {@code month}, and who have no gift for {@code year} yet.
-     */
     @Query("""
             select u.id from User u
             where u.role = :role and u.enabled = true and u.emailVerifiedAt is not null

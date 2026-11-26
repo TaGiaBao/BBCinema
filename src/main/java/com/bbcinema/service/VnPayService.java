@@ -25,11 +25,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-/**
- * VNPay payment gateway, version 2.1.0 (sandbox). Builds the signed payment URL and checks the
- * signature of the data VNPay sends back. The signature is HMAC-SHA512 over the request parameters
- * sorted by name and URL-encoded.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -46,7 +41,6 @@ public class VnPayService {
         return properties.vnpay() != null && properties.vnpay().isConfigured();
     }
 
-    /** Tells whoever runs the app why customers cannot pick VNPay; customers only see a short notice. */
     @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
     public void logWhenDisabled() {
         if (!isEnabled()) {
@@ -55,7 +49,6 @@ public class VnPayService {
         }
     }
 
-    /** Creates a pending payment and returns the VNPay URL the browser is sent to. */
     @Transactional
     public String createPaymentUrl(String bookingCode, Long userId, String clientIp) {
         if (!isEnabled()) {
@@ -101,14 +94,9 @@ public class VnPayService {
         return properties.vnpay().payUrl() + "?" + query + "&vnp_SecureHash=" + hash;
     }
 
-    /** Result of checking what VNPay sent back. */
     public record VnPayResult(boolean validSignature, boolean success, String bookingCode, String message) {
     }
 
-    /**
-     * Handles the data VNPay sends to the return URL (and to the IPN URL). When the signature is
-     * valid and VNPay reports success, the booking is marked as paid.
-     */
     @Transactional
     public VnPayResult handleCallback(Map<String, String> allParams) {
         Map<String, String> params = new TreeMap<>(allParams);
@@ -140,8 +128,6 @@ public class VnPayService {
             return new VnPayResult(true, false, booking.getCode(), "Số tiền thanh toán không khớp");
         }
         if (bookingService.isHoldExpired(booking)) {
-            // VNPay took the money but the seat hold is over: do not issue a ticket. The payment is
-            // recorded as failed with the gateway number so the cinema can refund it.
             payment.setStatus(PaymentStatus.FAILED);
             payment.setGatewayTransactionNo(params.get("vnp_TransactionNo"));
             log.warn("Late VNPay payment for booking {} (txn {}, VNPay no {}): hold expired, refund needed",

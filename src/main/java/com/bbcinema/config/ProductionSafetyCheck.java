@@ -11,18 +11,8 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Stops the application when the prod profile is active but the configuration still has missing or
- * development values: the demo JWT key, a short key, the MySQL root account, a well-known password,
- * a localhost address.
- * <p>
- * It runs as soon as the configuration files are loaded, before any bean is created, so nothing
- * (Flyway, the connection pool) touches the database with an unsafe setup. Registered in
- * META-INF/spring.factories.
- */
 public class ProductionSafetyCheck implements EnvironmentPostProcessor, Ordered {
 
-    /** The development key from application.yml; anyone reading the repository knows it. */
     static final String DEV_JWT_SECRET = "Ymljb2luZW1hLWRldmVsb3BtZW50LXNlY3JldC1rZXktY2hhbmdlLW1lLTIwMjY=";
     static final int MIN_JWT_KEY_BYTES = 32;
     static final Set<String> WEAK_PASSWORDS = Set.of("", "root", "password", "123456", "admin", "bbcinema");
@@ -49,13 +39,11 @@ public class ProductionSafetyCheck implements EnvironmentPostProcessor, Ordered 
         }
     }
 
-    /** After the config files are loaded (they are added by a post-processor with a higher priority). */
     @Override
     public int getOrder() {
         return Ordered.LOWEST_PRECEDENCE;
     }
 
-    /** The value, or null when it is missing (a ${NAME} placeholder with no value set). */
     private static String read(ConfigurableEnvironment environment, String key) {
         try {
             return environment.getProperty(key);

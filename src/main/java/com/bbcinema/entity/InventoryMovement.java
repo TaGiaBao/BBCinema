@@ -8,10 +8,6 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * A stock change other than a goods-received note: negative when a paid order's combos use stock, positive when
- * that order is refunded. The recipe is applied at payment time, so later recipe changes do not rewrite history.
- */
 @Entity
 @Table(name = "inventory_movements")
 @Getter
@@ -31,7 +27,6 @@ public class InventoryMovement {
     @JoinColumn(name = "item_id")
     private InventoryItem item;
 
-    /** Signed: negative takes stock out, positive puts it back. */
     @Column(nullable = false, precision = 12, scale = 3)
     private BigDecimal quantity;
 

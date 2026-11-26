@@ -25,32 +25,22 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Audience tickets (HSSV, children, seniors), sold at the counter only, where staff can ask for a student card or ID.
- * <p>
- * Rules: each type is switched on/off by the general manager, with a percent or fixed amount per seat and a choice
- * whether it is sold on public holidays. Couple seats are never discounted; child tickets only exist for films rated
- * P or K. A member's tier discount and audience tickets do not add up: {@link BookingService} keeps the better one.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AudienceTicketService {
 
-    /** The discounted types, in the order they are shown. */
     public static final List<AudienceType> DISCOUNTED = List.of(AudienceType.STUDENT, AudienceType.CHILD, AudienceType.SENIOR);
 
     private final AudienceDiscountRepository repository;
     private final HolidayService holidayService;
     private final Clock clock;
 
-    /** What staff can choose for one showtime: every type, and why it cannot be sold when it cannot. */
     public record Option(AudienceType type, boolean available, String reason, DiscountType discountType, BigDecimal value) {
         public String getLabel() {
             return type.getLabel();
         }
 
-        /** "Giảm 20%" / "Giảm 30.000đ/vé", or why the type is not sold. */
         public String getDiscountText() {
             if (!type.isDiscounted()) {
                 return "Giá thường";
@@ -63,9 +53,6 @@ public class AudienceTicketService {
         }
     }
 
-    // ------------------------------------------------------------------ settings
-
-    /** The three discounted types; a type with no row yet (database made by Hibernate) shows its default. */
     public List<AudienceDiscount> settings() {
         Map<AudienceType, AudienceDiscount> byType = new EnumMap<>(AudienceType.class);
         repository.findAll().forEach(d -> byType.put(d.getAudienceType(), d));
@@ -80,7 +67,6 @@ public class AudienceTicketService {
         return new AudienceDiscount(type, DiscountType.PERCENT, type == AudienceType.STUDENT ? 20 : 30);
     }
 
-    /** Input of one row of the admin form. */
     public record Setting(boolean enabled, DiscountType discountType, BigDecimal value, boolean onHolidays) { }
 
     @Transactional
@@ -118,9 +104,6 @@ public class AudienceTicketService {
         }
     }
 
-    // ------------------------------------------------------------------ rules for one showtime
-
-    /** Adult first, then each discounted type with whether it can be sold for this showtime. */
     public List<Option> optionsFor(Showtime showtime) {
         boolean holiday = isHoliday(showtime);
         List<Option> out = new ArrayList<>();
@@ -132,7 +115,6 @@ public class AudienceTicketService {
         return out;
     }
 
-    /** Why the type cannot be sold for this showtime, or null when it can. */
     static String reasonNotSold(AudienceDiscount d, Showtime showtime, boolean holiday) {
         if (!d.isEnabled()) {
             return "Đang tắt";
@@ -155,12 +137,6 @@ public class AudienceTicketService {
         return holidayService.holidayDatesIn(List.of(day)).contains(day);
     }
 
-    // ------------------------------------------------------------------ applying to a sale
-
-    /**
-     * Sets each held seat's ticket type and discount from staff's choice (seat id to type; missing = adult) and the
-     * booking's audience total. Refuses a type that cannot be sold for this showtime or seat.
-     */
     public void apply(Booking booking, Map<Long, AudienceType> chosen) {
         Map<AudienceType, Option> options = new EnumMap<>(AudienceType.class);
         optionsFor(booking.getShowtime()).forEach(o -> options.put(o.type(), o));
@@ -188,7 +164,6 @@ public class AudienceTicketService {
         booking.setAudienceDiscount(total);
     }
 
-    /** Percent of the seat price rounded down to 1,000đ, or the fixed amount; never more than the price. */
     public static BigDecimal discountOn(DiscountType type, BigDecimal value, BigDecimal price) {
         BigDecimal discount = type == DiscountType.AMOUNT ? value
                 : price.multiply(value).divide(BigDecimal.valueOf(100_000), 0, RoundingMode.DOWN)

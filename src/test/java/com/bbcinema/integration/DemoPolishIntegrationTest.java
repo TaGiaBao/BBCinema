@@ -16,7 +16,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Fixes made before the defence: banner captions, poster badges, labels, demo-only pages. */
 class DemoPolishIntegrationTest extends IntegrationTestBase {
 
     @Autowired BannerRepository bannerRepository;
@@ -43,10 +42,10 @@ class DemoPolishIntegrationTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("Đặt vé ngay")));
         mvc.perform(get("/").param("lang", "en"))
                 .andExpect(content().string(containsString("English banner title")))
-                .andExpect(content().string(containsString("Mô tả tiếng Việt"))) // no English subtitle: Vietnamese one
+                .andExpect(content().string(containsString("Mô tả tiếng Việt")))
                 .andExpect(content().string(containsString("Book now")));
 
-        banner.setCaptionHidden(true); // the picture already has its own text
+        banner.setCaptionHidden(true);
         bannerRepository.save(banner);
         mvc.perform(get("/")).andExpect(content().string(not(containsString("Mô tả tiếng Việt"))));
         bannerRepository.delete(banner);

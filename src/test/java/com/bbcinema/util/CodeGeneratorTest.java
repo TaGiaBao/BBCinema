@@ -36,10 +36,10 @@ class CodeGeneratorTest {
     @Test
     void memberCodeShape() {
         assertThat(CodeGenerator.isMemberCode("BB7KQ2MXPA")).isTrue();
-        assertThat(CodeGenerator.isMemberCode("bb7kq2mxpa")).isFalse(); // callers upper-case first
+        assertThat(CodeGenerator.isMemberCode("bb7kq2mxpa")).isFalse();
         assertThat(CodeGenerator.isMemberCode("BB7KQ2MXP")).isFalse();
         assertThat(CodeGenerator.isMemberCode("BB7KQ2MXP0")).isFalse();
-        assertThat(CodeGenerator.isMemberCode("K7M2QX9P")).isFalse(); // a booking code is not a member code
+        assertThat(CodeGenerator.isMemberCode("K7M2QX9P")).isFalse();
         assertThat(CodeGenerator.isMemberCode(null)).isFalse();
     }
 

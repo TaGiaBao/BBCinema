@@ -26,7 +26,6 @@ public class WebConfig implements WebMvcConfigurer {
         this.auditInterceptor = auditInterceptor;
     }
 
-    /** The visitor's language (vi or en) is kept in the BB_LANG cookie for a year; Vietnamese by default. */
     @Bean
     public LocaleResolver localeResolver() {
         CookieLocaleResolver resolver = new CookieLocaleResolver("BB_LANG");
@@ -35,7 +34,6 @@ public class WebConfig implements WebMvcConfigurer {
         return resolver;
     }
 
-    /** ?lang=en or ?lang=vi on any page switches the language. */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         LocaleChangeInterceptor interceptor = new LocaleChangeInterceptor() {
@@ -44,19 +42,15 @@ public class WebConfig implements WebMvcConfigurer {
                                      jakarta.servlet.http.HttpServletResponse response, Object handler)
                     throws jakarta.servlet.ServletException {
                 String lang = request.getParameter(getParamName());
-                // Only the two languages the site has; anything else is ignored.
                 return lang == null || lang.equals("vi") || lang.equals("en") ? super.preHandle(request, response, handler) : true;
             }
         };
         interceptor.setParamName("lang");
         registry.addInterceptor(interceptor);
-        // Counter staff must be in an open till shift to use the counter pages.
         registry.addInterceptor(shiftRequiredInterceptor).addPathPatterns("/staff", "/staff/**").excludePathPatterns("/staff/shift/**");
-        // Actions marked @Audited in the internal area go into the audit log (/admin/audit).
         registry.addInterceptor(auditInterceptor).addPathPatterns("/admin/**", "/staff", "/staff/**");
     }
 
-    /** Serves uploaded images from the upload folder at /uploads/**. */
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         String location = Path.of(properties.upload().dir()).toAbsolutePath().normalize().toUri().toString();

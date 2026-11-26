@@ -1,18 +1,14 @@
-// Shared scripts for the public site: CSRF helper and the "Mua vé" showtime picker.
 (function () {
   'use strict';
-  // Translated text for the page language (window.bbT from layout/main.html), Vietnamese otherwise.
   const t = (key, fallback, ...args) => (window.bbT ? window.bbT(key, fallback) : fallback)
     .replace(/\{(\d)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
 
-  /** CSRF token for fetch() calls that use the login cookie. */
   window.bbCsrf = function () {
     const token = document.querySelector('meta[name="_csrf"]');
     const header = document.querySelector('meta[name="_csrf_header"]');
     return token && header ? { [header.content]: token.content } : {};
   };
 
-  /** Scrolls each date strip so the chosen day is visible (it may be off-screen on a phone). */
   function revealActiveDate(strip) {
     const active = strip.querySelector('.active');
     if (active && strip.scrollWidth > strip.clientWidth) {
@@ -54,7 +50,6 @@
     }
     revealActiveDate(datesEl);
   }
-  // The strip has no width until the popup is visible, so centre the chosen day again then.
   modalEl.addEventListener('shown.bs.modal', () => revealActiveDate(datesEl));
 
   function load(date) {

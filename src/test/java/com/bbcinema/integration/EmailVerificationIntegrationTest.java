@@ -15,7 +15,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** New members must confirm their e-mail address (tickets are sent there) before they can sign in. */
 @RecordApplicationEvents
 class EmailVerificationIntegrationTest extends IntegrationTestBase {
 
@@ -60,7 +59,7 @@ class EmailVerificationIntegrationTest extends IntegrationTestBase {
         User user = userRepository.findByEmailIgnoreCase(email).orElseThrow();
         assertThat(user.isEmailVerified()).isTrue();
         assertThat(user.getVerifyTokenHash()).isNull();
-        mvc.perform(get(link)).andExpect(flash().attribute("error", containsString("không hợp lệ"))); // works once
+        mvc.perform(get(link)).andExpect(flash().attribute("error", containsString("không hợp lệ")));
     }
 
     @Test
@@ -75,7 +74,6 @@ class EmailVerificationIntegrationTest extends IntegrationTestBase {
         mvc.perform(get(first)).andExpect(flash().attribute("error", containsString("không hợp lệ")));
         mvc.perform(get(second)).andExpect(flash().attribute("success", containsString(email)));
 
-        // Unknown addresses get the same answer and no mail.
         long before = events.stream(EmailVerificationRequestedEvent.class).count();
         mvc.perform(post("/verify-email/resend").with(csrf()).param("email", "nobody@test.vn"))
                 .andExpect(flash().attribute("resent", true));

@@ -36,22 +36,18 @@ public class Payment {
     @Column(nullable = false, precision = 12, scale = 0)
     private BigDecimal amount;
 
-    /** Reference sent to / received from the payment gateway. */
     @Column(name = "transaction_ref", length = 60)
     private String transactionRef;
 
     @Column(name = "gateway_transaction_no", length = 60)
     private String gatewayTransactionNo;
 
-    /** Counter sales: cash handed over by the customer, or the amount on the POS card slip. */
     @Column(name = "amount_received", precision = 12, scale = 0)
     private BigDecimal amountReceived;
 
-    /** Counter cash sales: change given back to the customer (amount received minus amount). */
     @Column(name = "change_amount", precision = 12, scale = 0)
     private BigDecimal changeAmount;
 
-    /** When the money was given back, and which staff member did it (null for refunds asked by the member). */
     @Column(name = "refunded_at")
     private LocalDateTime refundedAt;
 
@@ -59,7 +55,6 @@ public class Payment {
     @JoinColumn(name = "refunded_by_id")
     private User refundedBy;
 
-    /** Cash refunds at the counter: the till shift whose drawer paid the money back. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "refund_shift_id")
     private CounterShift refundShift;

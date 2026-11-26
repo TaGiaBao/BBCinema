@@ -1,6 +1,5 @@
 package com.bbcinema.web;
 
-/** Only allows redirects to paths of this site, so a login link cannot send people to another website. */
 public final class SafeRedirect {
 
     private SafeRedirect() {

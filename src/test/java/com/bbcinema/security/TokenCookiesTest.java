@@ -70,7 +70,6 @@ class TokenCookiesTest {
         request.setRemoteAddr("10.0.0.1");
         request.addHeader("X-Forwarded-For", "6.6.6.6, 203.0.113.7");
         assertThat(new ClientIp(security(false, false)).of(request)).isEqualTo("10.0.0.1");
-        // Behind a trusted proxy: the last address is the one the proxy added; earlier ones may be faked.
         assertThat(new ClientIp(security(false, true)).of(request)).isEqualTo("203.0.113.7");
         MockHttpServletRequest direct = new MockHttpServletRequest();
         direct.setRemoteAddr("10.0.0.2");

@@ -26,10 +26,8 @@ public class PromotionService {
     private final PromotionRepository promotionRepository;
     private final Clock clock;
 
-    /** Refusal for a personal code (e.g. a birthday gift) used by another account. */
     public static final String NOT_YOUR_CODE = "Mã giảm giá này là ưu đãi cá nhân của một thành viên khác, tài khoản của bạn không dùng được.";
 
-    /** The general codes managed on /admin/promotions. Personal codes (birthday gifts) are listed on their own page. */
     public List<Promotion> findAll() {
         return promotionRepository.findByOwnerIsNullOrderByValidToDesc();
     }
@@ -38,15 +36,10 @@ public class PromotionService {
         return promotionRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy mã giảm giá"));
     }
 
-    /** Finds a code and checks that it can be used today for an order of the given value, with no account. */
     public Promotion findUsable(String code, BigDecimal orderAmount) {
         return findUsable(code, orderAmount, null);
     }
 
-    /**
-     * Finds a code and checks that {@code user} can use it today for an order of the given value. A personal code
-     * is refused for every other account (and for orders with no account).
-     */
     public Promotion findUsable(String code, BigDecimal orderAmount, User user) {
         Promotion promotion = promotionRepository.findByCodeIgnoreCase(code == null ? "" : code.trim())
                 .orElseThrow(() -> new BusinessException("Mã giảm giá không tồn tại"));
@@ -58,7 +51,6 @@ public class PromotionService {
         checkUsable(promotion, orderAmount, today, null);
     }
 
-    /** Throws when the code is personal and {@code user} is not its owner. */
     public static void checkOwner(Promotion promotion, User user) {
         if (promotion.getOwner() == null) {
             return;
@@ -85,10 +77,6 @@ public class PromotionService {
         }
     }
 
-    /**
-     * Discount = the fixed amount, or the percent of the order capped by maxDiscount; never more than the order
-     * itself, rounded down to 1,000 VND.
-     */
     public static BigDecimal discountFor(Promotion promotion, BigDecimal orderAmount) {
         BigDecimal discount = promotion.getDiscountAmount() != null ? promotion.getDiscountAmount()
                 : orderAmount.multiply(BigDecimal.valueOf(promotion.getDiscountPercent()))

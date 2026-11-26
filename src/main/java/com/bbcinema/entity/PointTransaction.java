@@ -31,7 +31,6 @@ public class PointTransaction {
     @Column(nullable = false, length = 10)
     private PointType type;
 
-    /** Positive when points are added to the balance, negative when they are taken out. */
     @Column(nullable = false)
     private int points;
 

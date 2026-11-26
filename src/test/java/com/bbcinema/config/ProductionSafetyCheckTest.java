@@ -41,10 +41,10 @@ class ProductionSafetyCheckTest {
     void stopsStartupOnlyWhenProdProfileIsActive() {
         ProductionSafetyCheck check = new ProductionSafetyCheck();
         MockEnvironment dev = new MockEnvironment().withProperty("spring.datasource.username", "root");
-        check.postProcessEnvironment(dev, null); // no prod profile: nothing to check
+        check.postProcessEnvironment(dev, null);
 
         MockEnvironment prod = new MockEnvironment()
-                .withProperty("app.jwt.secret", "${JWT_SECRET}") // placeholder with no value
+                .withProperty("app.jwt.secret", "${JWT_SECRET}")
                 .withProperty("spring.datasource.username", "root")
                 .withProperty("spring.datasource.password", "root")
                 .withProperty("app.base-url", "http://localhost:8080");

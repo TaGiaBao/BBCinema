@@ -169,7 +169,6 @@ class BookingServiceTest {
 
         service.recalculate(b);
 
-        // subtotal 200,000 -> promo 20,000 -> points capped at 50% of 180,000 = 90 points
         assertThat(b.getPromotionDiscount()).isEqualByComparingTo("20000");
         assertThat(b.getPointsUsed()).isEqualTo(90);
         assertThat(b.getTotalAmount()).isEqualByComparingTo("90000");
@@ -247,7 +246,6 @@ class BookingServiceTest {
         assertThatThrownBy(() -> service.updateCombos("TESTCODE", 1L, java.util.Map.of())).hasMessage(BookingService.COUNTER_ONLY);
         assertThatThrownBy(() -> service.startBankTransfer("TESTCODE", 1L, Role.USER)).hasMessage(BookingService.COUNTER_ONLY);
         assertThat(b.isPending()).isTrue();
-        // Counter staff still handle it.
         assertThat(service.getForOwnerChange("TESTCODE", 99L, Role.STAFF)).isSameAs(b);
     }
 
@@ -339,7 +337,6 @@ class BookingServiceTest {
     @Test
     void paymentArrivingAfterHoldTimeIsRefusedEvenBeforeCleanupJob() {
         Booking b = pendingBooking();
-        // Hold ended a second ago; the cleanup job has not run, so the seats are still HELD.
         b.setExpiresAt(TestFixtures.NOW.minusSeconds(1));
         assertThat(a1.getStatus()).isEqualTo(SeatStatus.HELD);
 

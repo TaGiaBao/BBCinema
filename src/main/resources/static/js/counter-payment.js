@@ -1,6 +1,3 @@
-// Counter sale payment box (staff/sell.html). Shows the total to pay (seats + snacks - member tier discount or audience tickets) and, for cash,
-// the change to hand back or the amount still missing as staff type what the customer gave. For card,
-// staff type the amount on the POS slip, which must equal the total. The server checks the same rules.
 (function () {
   'use strict';
   const form = document.getElementById('seatForm');
@@ -35,8 +32,6 @@
     return comboInputs.reduce((sum, i) => sum + Math.max(0, Number(i.value) || 0) * Number(i.dataset.price), 0);
   }
 
-  // Member attached by member-lookup.js: its tier discount, worked out like MembershipService.discountOn
-  // (percent of tickets + snacks, rounded down to whole đồng). The server recomputes it on submit.
   const memberPanel = document.getElementById('memberPanel');
   const discountRow = document.querySelector('[data-role="member-discount-row"]');
   const discountEl = document.getElementById('memberDiscount');
@@ -49,8 +44,6 @@
     return Math.floor((seatTotal() + comboTotal()) * memberPercent() / 100);
   }
 
-  // Audience tickets picked by audience-tickets.js. With a member attached, only the larger of the two discounts
-  // counts (BookingService.recalculate does the same).
   const audiencePanel = document.getElementById('audiencePanel');
   const audienceRow = document.querySelector('[data-role="audience-discount-row"]');
   const audienceEl = document.getElementById('audienceDiscount');
@@ -59,7 +52,6 @@
     return audiencePanel ? Number(audiencePanel.dataset.discount) || 0 : 0;
   }
 
-  /** [tier discount, audience discount] actually applied. */
   function discounts() {
     const member = memberDiscount();
     const audience = audienceDiscount();
@@ -74,7 +66,6 @@
     return seatTotal() + comboTotal() - member - audience;
   }
 
-  /** Amounts a customer is likely to hand over: the total rounded up to common notes. */
   function suggestions(t) {
     const out = [];
     [10000, 50000, 100000, 200000, 500000].forEach((step) => {
@@ -171,7 +162,6 @@
     } else {
       hidden.value = '';
     }
-    // A member found by phone must have their name confirmed before the sale (member-lookup.js).
     const memberWaiting = memberPanel && memberPanel.dataset.memberPending === 'true';
     submit.disabled = seats === 0 || !ok || memberWaiting;
   }
@@ -200,10 +190,9 @@
     update();
   });
   document.addEventListener('bb:member-changed', () => {
-    cardTouched = false; // a card amount typed for the old total is no longer right
+    cardTouched = false;
     update();
   });
-  // seat-map.js redraws the seat total (and the submit button) when seats are picked or taken by others.
   if (seatTotalEl) {
     new MutationObserver(update).observe(seatTotalEl, { childList: true, characterData: true, subtree: true });
   }

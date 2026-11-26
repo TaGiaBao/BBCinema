@@ -1,8 +1,3 @@
-// "Khách thành viên" panel of the counter sale page (staff/sell.html). Staff scan the member's QR (it holds
-// only the member code) or type the member code / phone number; the member found is attached to the sale
-// through the hidden memberCode field, which the server resolves again. Phone numbers are not verified, so a
-// phone match must be confirmed ("Khách đã xác nhận đúng họ tên") before the sale. The discount shown is only
-// a preview: the server prices the order itself. counter-payment.js listens for "bb:member-changed".
 (function () {
   'use strict';
 
@@ -26,7 +21,6 @@
   const statusEl = q('member-status');
   const ageWarning = q('member-age-warning');
   const minAge = Number(panel.dataset.minAge) || 0;
-  // Member codes: BB + 8 characters from the booking-code alphabet (no 0, O, 1, I, L), see CodeGenerator.
   const MEMBER_CODE = /BB[A-HJKMNP-Z2-9]{8}/;
   const lib = window.__Html5QrcodeLibrary__;
   let scanner = null;
@@ -50,7 +44,6 @@
     const byPhone = member.matchedBy === 'PHONE' || (restore && restore.matchedBy === 'PHONE');
     codeInput.value = member.memberCode;
     matchedByInput.value = byPhone ? 'PHONE' : 'CODE';
-    // A scanned or typed member code identifies the member; a phone number needs the name checked.
     confirmBox.classList.toggle('d-none', !byPhone);
     confirmCheck.checked = byPhone && !!(restore && restore.confirmed);
     setConfirmed(!byPhone || confirmCheck.checked);
@@ -65,7 +58,6 @@
       info.push(member.age + ' tuổi');
     }
     q('member-info').textContent = info.join(' · ');
-    // The age is worked out on the showtime's date by the server.
     const ageKnown = member.age !== null && member.age !== undefined;
     let warning = '';
     if (minAge > 0 && !ageKnown) {
@@ -129,8 +121,6 @@
       });
   }
 
-  // ---- camera scan (same html5-qrcode library as the check-in page)
-
   function showScanning(on) {
     view.classList.toggle('d-none', !on);
     scanStopBtn.classList.toggle('d-none', !on);
@@ -144,7 +134,7 @@
       try {
         await s.stop();
         s.clear();
-      } catch (e) { /* already stopped */ }
+      } catch (e) { }
     }
     showScanning(false);
   }
@@ -190,7 +180,6 @@
     }
   }
 
-  // The browser may refill form fields on reload; the panel starts empty, so the hidden fields must too.
   codeInput.value = '';
   confirmedInput.value = 'false';
   matchedByInput.value = '';
@@ -203,7 +192,7 @@
   findBtn.addEventListener('click', () => lookup(queryInput.value));
   queryInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
-      e.preventDefault(); // Enter here looks the member up; it must not submit the sale
+      e.preventDefault();
       lookup(queryInput.value);
     }
   });
@@ -213,11 +202,8 @@
     setStatus('');
   });
   q('member-clear').addEventListener('click', detach);
-  // Leaving the page with the camera on would keep it running until the tab closes.
   window.addEventListener('pagehide', stopScan);
 
-  // A sale that failed comes back with the member staff had attached: look the code up again (the server
-  // re-checks it) so the retry is not charged at full price by mistake.
   if (panel.dataset.keptCode) {
     queryInput.value = panel.dataset.keptCode;
     lookup(panel.dataset.keptCode, {

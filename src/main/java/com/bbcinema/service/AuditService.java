@@ -8,15 +8,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Writes and searches the audit log of internal actions. Writing never breaks the action being logged. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -27,36 +28,39 @@ public class AuditService {
 
     private final AuditLogRepository repository;
     private final Clock clock;
+    private final PlatformTransactionManager transactionManager;
 
-    /** What happened, as the interceptor or the login page saw it. */
     public record Entry(Long actorId, String actorEmail, Role actorRole, String action, String target,
                         String detail, boolean success, String httpMethod, String path, String ip) {
     }
 
-    /** Saves in its own transaction, so an action that was rolled back is still logged as failed. */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(Entry entry) {
         try {
-            AuditLog row = new AuditLog();
-            row.setCreatedAt(LocalDateTime.now(clock));
-            row.setActorId(entry.actorId());
-            String email = entry.actorEmail() == null || entry.actorEmail().isBlank() ? "?" : entry.actorEmail().trim();
-            row.setActorEmail(cut(email, 150));
-            row.setActorRole(entry.actorRole());
-            row.setAction(cut(entry.action(), 100));
-            row.setTarget(cut(entry.target(), 100));
-            row.setDetail(cut(entry.detail(), AuditLog.DETAIL_LENGTH));
-            row.setSuccess(entry.success());
-            row.setHttpMethod(cut(entry.httpMethod(), 10));
-            row.setPath(cut(entry.path(), 255));
-            row.setIp(cut(entry.ip(), 45));
-            repository.save(row);
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            tx.executeWithoutResult(status -> repository.save(toRow(entry)));
         } catch (RuntimeException e) {
             log.warn("Could not write audit log entry {}: {}", entry.action(), e.getMessage());
         }
     }
 
-    /** Filters the log, newest first. Both days are included; outcome is {@link #OK}, {@link #FAILED} or empty. */
+    private AuditLog toRow(Entry entry) {
+        AuditLog row = new AuditLog();
+        row.setCreatedAt(LocalDateTime.now(clock));
+        row.setActorId(entry.actorId());
+        String email = entry.actorEmail() == null || entry.actorEmail().isBlank() ? "?" : entry.actorEmail().trim();
+        row.setActorEmail(cut(email, 150));
+        row.setActorRole(entry.actorRole());
+        row.setAction(cut(entry.action(), 100));
+        row.setTarget(cut(entry.target(), 100));
+        row.setDetail(cut(entry.detail(), AuditLog.DETAIL_LENGTH));
+        row.setSuccess(entry.success());
+        row.setHttpMethod(cut(entry.httpMethod(), 10));
+        row.setPath(cut(entry.path(), 255));
+        row.setIp(cut(entry.ip(), 45));
+        return row;
+    }
+
     @Transactional(readOnly = true)
     public Page<AuditLog> search(LocalDate from, LocalDate to, String outcome, Role role, String actor,
                                  String keyword, Pageable pageable) {

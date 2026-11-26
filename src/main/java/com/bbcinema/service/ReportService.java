@@ -42,7 +42,6 @@ public class ReportService {
                 movieRepository.findByStatusOrderByReleaseDateDesc(MovieStatus.NOW_SHOWING).size());
     }
 
-    /** Revenue for every day in [from, to], including days without sales. */
     public List<DailyRevenue> dailyRevenue(LocalDate from, LocalDate to) {
         List<Booking> paid = bookingRepository.findPaidBetween(from.atStartOfDay(), to.plusDays(1).atStartOfDay());
         Map<LocalDate, List<Booking>> byDay = paid.stream().collect(Collectors.groupingBy(b -> b.getPaidAt().toLocalDate()));
@@ -54,7 +53,6 @@ public class ReportService {
         return result;
     }
 
-    /** Revenue per movie in [from, to], highest first. */
     public List<MovieRevenue> revenueByMovie(LocalDate from, LocalDate to) {
         List<Booking> paid = bookingRepository.findPaidBetween(from.atStartOfDay(), to.plusDays(1).atStartOfDay());
         Map<String, List<Booking>> byMovie = paid.stream()

@@ -1,4 +1,3 @@
-/* BBCinema theme: deep navy + amber, two contrasting brand colors. */
 :root {
   --bb-navy: #1b1f3b;
   --bb-navy-2: #262b52;
@@ -33,7 +32,6 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .text-muted { color: var(--bb-muted) !important; }
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* ---------- buttons ---------- */
 .btn-amber { background: var(--bb-amber); border-color: var(--bb-amber); color: var(--bb-navy); font-weight: 700; }
 .btn-amber:hover, .btn-amber:focus { background: var(--bb-amber-dark); border-color: var(--bb-amber-dark); color: var(--bb-navy); }
 .btn-navy { background: var(--bb-navy); border-color: var(--bb-navy); color: #fff; font-weight: 600; }
@@ -42,7 +40,6 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .btn-outline-navy:hover { background: var(--bb-navy); color: #fff; }
 .btn:focus-visible { outline: 3px solid var(--bb-amber); outline-offset: 2px; }
 
-/* ---------- header ---------- */
 .bb-topbar { background: var(--bb-navy-3); color: #c8cbe0; font-size: .85rem; }
 .bb-topbar a { color: #c8cbe0; text-decoration: none; }
 .bb-topbar a:hover { color: var(--bb-amber); }
@@ -57,16 +54,13 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .cinema-picker .btn { background: var(--bb-navy-2); color: #fff; border: 1px solid #3a4075; }
 .cinema-picker .btn:hover { border-color: var(--bb-amber); }
 
-/* ---------- footer ---------- */
 .bb-footer { background: var(--bb-navy-3); color: #b9bdd6; }
 .bb-footer a { color: #b9bdd6; text-decoration: none; }
 .bb-footer a:hover { color: var(--bb-amber); }
 .bb-footer h6 { color: #fff; text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; }
 
-/* ---------- home ---------- */
 .banner-carousel img { width: 100%; aspect-ratio: 1200 / 420; object-fit: cover; }
 .banner-carousel .carousel-item { position: relative; }
-/* The caption sits on the left 55% of the banner; the artwork keeps the right side. */
 .banner-caption { position: absolute; top: 0; bottom: 0; left: 10%; width: 50%; display: flex; flex-direction: column;
   justify-content: center; align-items: flex-start; gap: .4rem; color: #fff; pointer-events: none; }
 .banner-caption h2 { font-weight: 800; font-size: clamp(1.15rem, 3.6vw, 3.1rem); line-height: 1.15; margin: 0; text-wrap: balance;
@@ -81,13 +75,11 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 }
 .section-tabs .nav-link { color: var(--bb-muted); font-weight: 800; font-size: 1.15rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: .6rem 0; margin-right: 1.75rem; background: none; }
 .section-tabs .nav-link.active { color: var(--bb-navy); border-bottom-color: var(--bb-amber); }
-/* Phones: the three tabs stay on one line and scroll sideways instead of wrapping. */
 @media (max-width: 575.98px) {
   .section-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .section-tabs .nav-link { white-space: nowrap; font-size: 1rem; margin-right: 1.25rem; }
 }
 
-/* ---------- movie card ---------- */
 .movie-card { background: #fff; border-radius: 12px; overflow: hidden; height: 100%; display: flex; flex-direction: column;
   box-shadow: 0 1px 2px rgba(17, 20, 42, .06); transition: transform .15s ease, box-shadow .15s ease; }
 .movie-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(17, 20, 42, .12); }
@@ -105,11 +97,8 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .age-badge.T16, .age-badge.T18 { background: #d7263d; color: #fff; }
 .age-badge.T13 { background: #f77f00; color: #fff; }
 .age-badge.P { background: #2bb673; color: #fff; }
-/* On the poster: age at the top left, rating (.rating-badge) at the bottom right. */
 .movie-card .poster-age { position: absolute; top: .5rem; left: .5rem; font-size: .8rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 
-/* ---------- date strip & showtimes ---------- */
-/* 14 days do not fit on a phone: the strip scrolls sideways with snapping. */
 .date-strip { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .35rem; max-width: 100%;
   scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .date-strip > * { scroll-snap-align: start; }
@@ -127,13 +116,11 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .time-btn:hover { border-color: var(--bb-amber); background: #fff8e6; color: var(--bb-navy); }
 .time-btn.special { border-color: #a78bfa; }
 
-/* ---------- seat map ---------- */
 .screen { height: 10px; border-radius: 50% / 100% 100% 0 0; background: linear-gradient(var(--bb-amber), transparent); margin: 0 auto .3rem; max-width: 560px; }
 .screen-label { text-align: center; color: var(--bb-muted); letter-spacing: .4em; font-size: .75rem; margin-bottom: 1.4rem; }
 .seat-map-wrap { overflow-x: auto; padding-bottom: .5rem; }
 .seat-map { display: inline-flex; flex-direction: column; gap: 6px; min-width: 100%; align-items: center; }
 .seat-row { display: flex; gap: 6px; align-items: center; }
-/* Seats sit on a grid of --seat-cols columns, where the admin placed them; a couple seat spans two. */
 .seat-line { display: grid; grid-template-columns: repeat(var(--seat-cols, 12), 32px); gap: 6px; }
 .seat-line .seat { width: auto; }
 .seat-row.walkway { height: 14px; }
@@ -146,7 +133,6 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .seat.taken { background: var(--seat-taken) !important; color: #e8e9f0; cursor: not-allowed; }
 .seat.taken::after { content: "×"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 1rem; }
 .seat.taken .num { visibility: hidden; }
-/* Held by someone else: striped and without the cross, so it reads differently from a sold seat. */
 .seat.taken.held { background: repeating-linear-gradient(135deg, #8a8fa6 0 4px, #b7bbcf 4px 8px) !important; }
 .seat.taken.held::after { content: ""; }
 .seat.just-changed { animation: seat-flash .9s ease-out; }
@@ -159,7 +145,6 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .seat-legend .seat.COUPLE { width: 40px; }
 .inactive-seat { opacity: .25; }
 
-/* ---------- booking summary ---------- */
 .summary-card { background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(17, 20, 42, .06); position: sticky; top: 1rem; }
 .summary-card .poster-sm { width: 84px; border-radius: 8px; }
 .summary-row { display: flex; justify-content: space-between; gap: 1rem; font-size: .93rem; padding: .25rem 0; }
@@ -170,13 +155,10 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .steps span.done { background: #d9f2e5; color: #1f7a4d; }
 .steps span.current { background: var(--bb-navy); color: #fff; }
 
-/* ---------- ticket ---------- */
 .ticket { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 30px rgba(17, 20, 42, .10); }
 .ticket .ticket-head { background: var(--bb-navy); color: #fff; padding: 1.25rem 1.5rem; }
 .ticket .ticket-body { padding: 1.5rem; }
 .ticket .stub { border-left: 2px dashed var(--bb-line); padding: 1.5rem; text-align: center; }
-/* Large faded BBCinema logo behind the ticket text. An <img> rather than a CSS background,
-   because browsers drop background images when printing unless the user opts in. */
 .ticket-watermarked { position: relative; isolation: isolate; }
 .ticket-watermark { position: absolute; top: 50%; left: 50%; width: min(70%, 320px); height: auto;
   transform: translate(-50%, -50%); opacity: .08; z-index: -1; padding: 0; margin: 0; pointer-events: none; user-select: none; }
@@ -187,12 +169,10 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .status-CANCELLED { background: #fde2e4; color: #a4161a; }
 .status-EXPIRED { background: #e7e9f3; color: #555b77; }
 
-/* ---------- member ---------- */
 .member-nav .list-group-item.active { background: var(--bb-navy); border-color: var(--bb-navy); }
 .points-card { background: linear-gradient(135deg, var(--bb-navy), var(--bb-navy-2)); color: #fff; border-radius: 14px; }
 .points-card .value { font-size: 2.4rem; font-weight: 800; color: var(--bb-amber); }
 
-/* ---------- admin ---------- */
 .admin-shell { display: flex; min-height: 100vh; }
 .admin-sidebar { width: 240px; background: var(--bb-navy); color: #c8cbe0; flex-shrink: 0; }
 .admin-sidebar a { color: #c8cbe0; text-decoration: none; display: flex; align-items: center; gap: .6rem; padding: .55rem 1.25rem; font-weight: 600; font-size: .93rem; }
@@ -214,7 +194,6 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
   .admin-sidebar .group { display: none; }
 }
 
-/* ---------- misc ---------- */
 .page-head { background: var(--bb-navy); color: #fff; padding: 2rem 0; }
 .page-head .breadcrumb a { color: var(--bb-amber); }
 .page-head .breadcrumb-item.active, .page-head .breadcrumb-item + .breadcrumb-item::before { color: #c8cbe0; }
@@ -238,21 +217,17 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
   .cinema-picker .btn { font-size: .8rem; }
 }
 
-/* Internal (staff/admin) login page */
 .internal-login { background: var(--bb-navy-3); min-height: 100vh; }
 .internal-login .bb-logo .word { color: #fff; }
 .internal-badge { display: inline-block; padding: .2rem .7rem; border-radius: 999px; font-size: .8rem;
   background: var(--bb-navy-2); color: #c8cbe0; border: 1px solid #3a4075; }
 
-/* Camera ticket scanner on the check-in page */
 .scanner-view { max-width: 420px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #000; }
 .scanner-view video { width: 100% !important; display: block; }
 
-/* First-visit cinema chooser */
 .cinema-choices .nearest { border-color: var(--bb-amber); background: #fff8e6; }
 .cinema-choices .nearest [data-role="distance"] { background: var(--bb-amber) !important; color: var(--bb-navy) !important; }
 
-/* Admin seat layout editor (drag and drop on a grid) */
 .layout-editor { --cell: 32px; --cell-h: 30px; }
 .layout-scroll { overflow: auto; padding: .25rem 0 .5rem; }
 .layout-board { display: inline-flex; gap: 8px; outline: none; margin: 0 auto; }
@@ -269,12 +244,10 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .layout-grid .seat.selected-edit { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bb-navy); z-index: 2; }
 .layout-grid .seat.drop-blocked { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #dc3545; opacity: .7; }
 
-/* Cinema map on /cinemas */
 .cinema-map { height: 460px; border-radius: 10px; z-index: 0; }
 .cinema-card.active { box-shadow: 0 0 0 2px var(--bb-amber); }
 @media (max-width: 991.98px) { .cinema-map { height: 320px; } }
 
-/* Movie ratings */
 .movie-card .poster { position: relative; }
 .rating-badge { position: absolute; bottom: .5rem; right: .5rem; background: rgba(17, 20, 42, .85); color: #fff; font-weight: 700;
   font-size: .8rem; border-radius: 999px; padding: .15rem .55rem; z-index: 1; }
@@ -289,13 +262,11 @@ h1, h2, h3, h4, h5 { font-weight: 800; letter-spacing: -0.01em; }
 .star-input input:focus-visible + label { outline: 3px solid var(--bb-navy); outline-offset: 2px; border-radius: 4px; }
 .justify-self-start { justify-self: start; }
 
-/* Membership tier card on the member page */
 .member-tier { border-left: 6px solid var(--bb-line); }
 .member-tier.tier-SILVER { border-left-color: #9aa3b5; }
 .member-tier.tier-GOLD { border-left-color: var(--bb-amber); }
 .member-tier.tier-DIAMOND { border-left-color: #4fc3f7; }
 
-/* Automatic schedule preview */
 .auto-plan { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
 .auto-day { border: 1px solid var(--bb-line); border-radius: 10px; padding: .75rem; }
 .auto-room + .auto-room { margin-top: .75rem; }

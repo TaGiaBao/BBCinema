@@ -15,7 +15,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** User accounts and the list of all bookings. */
 @Controller
 @RequestMapping("/admin")
 @RequiredArgsConstructor
@@ -40,7 +39,6 @@ public class AdminUserController {
         return "admin/users";
     }
 
-    /** The general manager gives out internal accounts: staff, counter managers (with their cinema), managers. */
     @Audited("Tạo tài khoản")
     @PostMapping("/users/new")
     public String createUser(@RequestParam String email, @RequestParam String fullName, @RequestParam String password,

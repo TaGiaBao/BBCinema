@@ -9,7 +9,6 @@ import java.util.Optional;
 
 public interface CounterShiftRepository extends JpaRepository<CounterShift, Long> {
 
-    /** The staff member's shift that has not been closed yet (at most one). */
     @EntityGraph(attributePaths = {"staff", "cinema", "openedBy"})
     Optional<CounterShift> findFirstByStaffIdAndClosedAtIsNullOrderByOpenedAtDesc(Long staffId);
 

@@ -32,7 +32,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** HSSV / child / senior tickets sold at the counter: prices, rules, member tier, printed ticket, admin settings. */
 class AudienceTicketIntegrationTest extends IntegrationTestBase {
 
     @Autowired AudienceTicketService audienceTicketService;
@@ -46,7 +45,6 @@ class AudienceTicketIntegrationTest extends IntegrationTestBase {
         audienceTicketService.save(settings(DiscountType.PERCENT, 20, true, false));
     }
 
-    /** STUDENT with the given discount; CHILD 30% and SENIOR 30% always on. */
     private static Map<AudienceType, AudienceTicketService.Setting> settings(DiscountType type, long studentValue,
                                                                             boolean studentOn, boolean studentOnHolidays) {
         Map<AudienceType, AudienceTicketService.Setting> map = new EnumMap<>(AudienceType.class);
@@ -68,7 +66,6 @@ class AudienceTicketIntegrationTest extends IntegrationTestBase {
         return showtimeSeatRepository.findById(id).orElseThrow();
     }
 
-    /** A member with 1,200,000đ spent this year: SILVER, 5% off. */
     private User silverMember() {
         User member = member(30);
         Showtime st = showtimeTomorrow();
@@ -129,7 +126,7 @@ class AudienceTicketIntegrationTest extends IntegrationTestBase {
                         .param("showtimeSeatIds", seatId.toString()).param("audience_" + seatId, "CHILD")
                         .param("paymentMethod", "CASH").param("amountReceived", "500000"))
                 .andExpect(flash().attribute("error", containsString("chỉ cho phim p, k")));
-        assertThat(seat(seatId).getBooking()).isNull(); // nothing sold, seat free again
+        assertThat(seat(seatId).getBooking()).isNull();
 
         audienceTicketService.save(settings(DiscountType.PERCENT, 20, false, false));
         mvc.perform(post("/staff/sell/" + t16.getId()).with(csrf()).cookie(staff)
@@ -170,7 +167,6 @@ class AudienceTicketIntegrationTest extends IntegrationTestBase {
         Showtime st = showtimeTomorrow();
         List<Long> seats = freeSeats(st.getId(), 2);
 
-        // Student 20% beats the silver 5%: audience tickets, no tier discount.
         String first = mvc.perform(post("/staff/sell/" + st.getId()).with(csrf()).cookie(staff)
                         .param("showtimeSeatIds", seats.get(0).toString()).param("audience_" + seats.get(0), "STUDENT")
                         .param("memberCode", member.getMemberCode()).param("memberConfirmed", "true")
@@ -182,7 +178,6 @@ class AudienceTicketIntegrationTest extends IntegrationTestBase {
         assertThat(audience.getTierDiscount()).isZero();
         assertThat(audience.getMemberTier()).isEqualTo(MemberTier.SILVER);
 
-        // Student 1,000đ is less than the silver 5%: the tier discount wins and the seat is an ordinary ticket.
         audienceTicketService.save(settings(DiscountType.AMOUNT, 1000, true, false));
         String second = mvc.perform(post("/staff/sell/" + st.getId()).with(csrf()).cookie(staff)
                         .param("showtimeSeatIds", seats.get(1).toString()).param("audience_" + seats.get(1), "STUDENT")
@@ -264,7 +259,6 @@ class AudienceTicketIntegrationTest extends IntegrationTestBase {
                         .param("paymentMethod", "BANK_QR"))
                 .andExpect(redirectedUrlPattern("/staff/bank-transfer/*"))
                 .andReturn().getResponse().getRedirectedUrl();
-        // The customer walked away; the hold ran out but the clean-up job has not released the seat yet.
         ShowtimeSeat stale = seat(seatId);
         stale.setHoldExpiresAt(LocalDateTime.now().minusMinutes(1));
         showtimeSeatRepository.save(stale);

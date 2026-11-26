@@ -1,10 +1,5 @@
-// Seat selection: toggles seats, keeps the hidden checkboxes in sync and shows the running total.
-// The map also polls the seat API so seats that other people hold or buy turn grey within a few
-// seconds. The row lock on the server still decides who gets a seat; this only spares the user a
-// failed "Tiếp tục".
 (function () {
   'use strict';
-  // Translated text for the page language (window.bbT from layout/main.html), Vietnamese otherwise.
   const t = (key, fallback, ...args) => (window.bbT ? window.bbT(key, fallback) : fallback)
     .replace(/\{(\d)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
   const form = document.getElementById('seatForm');
@@ -70,7 +65,6 @@
     notice.classList.remove('d-none');
   }
 
-  /** Brings one seat button in line with the status from the server. */
   function applyStatus(seat, status) {
     const box = checkboxFor(seat);
     const free = status === 'AVAILABLE';
@@ -94,7 +88,7 @@
     seat.setAttribute('aria-label', t('seatAria', 'Ghế {0}, {1}, {2}', seat.dataset.label, type,
       free ? money(Number(seat.dataset.price)) : held ? t('seatHeld', 'đang có người giữ') : t('seatSold', 'đã bán')));
     seat.classList.remove('just-changed');
-    void seat.offsetWidth; // restart the flash animation
+    void seat.offsetWidth;
     seat.classList.add('just-changed');
     return lostSelection;
   }
@@ -135,7 +129,6 @@
       }
       refresh();
     } catch (e) {
-      // Network hiccup: try again on the next tick.
     } finally {
       busy = false;
     }
@@ -152,7 +145,6 @@
       poll();
     }
   });
-  // Stop polling once the form is sent, so a late update cannot untick seats being submitted.
   form.addEventListener('submit', () => {
     clearInterval(timer);
     timer = null;

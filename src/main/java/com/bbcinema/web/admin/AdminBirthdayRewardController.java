@@ -19,7 +19,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.Clock;
 import java.time.LocalDate;
 
-/** "Quà sinh nhật thành viên": the gift settings and this year's codes. General manager only, like promotions. */
 @Controller
 @RequestMapping("/admin/promotions/birthday")
 @RequiredArgsConstructor
@@ -61,7 +60,6 @@ public class AdminBirthdayRewardController {
         }
         String message = "Đã lưu cài đặt quà sinh nhật";
         if (form.isEnabled()) {
-            // Members whose birthday month is already running get their code now, not tomorrow morning.
             int issued = birthdayRewardService.issueDue();
             if (issued > 0) {
                 message += ". Đã gửi mã cho " + issued + " thành viên có sinh nhật trong tháng này";

@@ -7,11 +7,9 @@ import com.bbcinema.entity.enums.*;
 import java.math.BigDecimal;
 import java.time.*;
 
-/** Small builders shared by unit tests. */
 public final class TestFixtures {
 
     public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    /** Thursday 19/11/2026 10:00 in Hanoi. */
     public static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 19, 10, 0);
 
     private TestFixtures() {

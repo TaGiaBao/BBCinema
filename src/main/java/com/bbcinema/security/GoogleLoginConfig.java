@@ -8,12 +8,6 @@ import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 
-/**
- * "Đăng nhập bằng Google". Only switched on when app.google.client-id (GOOGLE_CLIENT_ID) is set;
- * otherwise the button is hidden and nothing about OAuth is active. Create the client in Google Cloud
- * Console (APIs &amp; Services, Credentials, OAuth client ID, Web application) with the redirect URI
- * {APP_BASE_URL}/login/oauth2/code/google.
- */
 @Configuration
 @ConditionalOnExpression("!'${app.google.client-id:}'.isBlank()")
 public class GoogleLoginConfig {

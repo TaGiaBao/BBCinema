@@ -36,10 +36,6 @@ class RevenueExportIntegrationTest extends IntegrationTestBase {
     @Autowired java.time.Clock clock;
     @Autowired PaymentRepository paymentRepository;
 
-    /**
-     * A paid booking whose amounts, channel, method and payment time are then set by hand, so the expected sheet
-     * values are known without asking ReportService.
-     */
     private Booking handMade(Showtime showtime, User buyer, int seats, SalesChannel channel, PaymentMethod method,
                              long ticket, long combo, long promotionDiscount, LocalDateTime paidAt) {
         Booking booking = paidBooking(showtime, buyer, seats);
@@ -62,7 +58,6 @@ class RevenueExportIntegrationTest extends IntegrationTestBase {
         return booking;
     }
 
-    /** Refunds a booking for real, then moves the refund to the given time. */
     private void refundAt(Booking booking, User buyer, LocalDateTime refundedAt) {
         bookingService.cancel(booking.getCode(), buyer.getId(), Role.USER);
         Booking cancelled = bookingRepository.findById(booking.getId()).orElseThrow();
@@ -90,7 +85,6 @@ class RevenueExportIntegrationTest extends IntegrationTestBase {
         return new XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()));
     }
 
-    /** Values of a column, from the row under the header down to the row before the total. */
     private static List<String> textColumn(Sheet sheet, int col) {
         List<String> values = new ArrayList<>();
         for (int r = 1; r < sheet.getLastRowNum(); r++) {
@@ -105,7 +99,6 @@ class RevenueExportIntegrationTest extends IntegrationTestBase {
         return last.getCell(col).getNumericCellValue();
     }
 
-    /** Value next to a label on the summary sheet. */
     private static double summaryValue(Sheet sheet, String label) {
         for (Row row : sheet) {
             Cell first = row.getCell(0);
@@ -176,7 +169,7 @@ class RevenueExportIntegrationTest extends IntegrationTestBase {
     void counterManagerMayExportButOthersMayNot() throws Exception {
         LocalDate today = LocalDate.now(clock);
         try (Workbook wb = download(account(Role.MANAGER), today.minusDays(3), today)) {
-            assertThat(wb.getSheet("Theo ngày").getLastRowNum()).isEqualTo(5); // header, 4 days, total
+            assertThat(wb.getSheet("Theo ngày").getLastRowNum()).isEqualTo(5);
         }
         mvc.perform(get("/admin/revenue/export").cookie(authCookie(member(20)))).andExpect(status().isForbidden());
         mvc.perform(get("/admin/revenue/export").cookie(authCookie(account(Role.STAFF)))).andExpect(status().isForbidden());
@@ -199,17 +192,13 @@ class RevenueExportIntegrationTest extends IntegrationTestBase {
         User buyer = member(30);
         LocalDate from = LocalDate.of(2025, 2, 10);
         LocalDate to = LocalDate.of(2025, 2, 12);
-        // Online: 2 seats 180,000 + combo 65,000 - promotion 24,500 = 220,500.
         Booking online = handMade(showtime, buyer, 2, SalesChannel.ONLINE, PaymentMethod.BANK_QR,
                 180_000, 65_000, 24_500, LocalDateTime.of(2025, 2, 10, 10, 0));
-        // Counter: 1 seat 75,000 in cash.
         Booking counter = handMade(showtime, buyer, 1, SalesChannel.COUNTER, PaymentMethod.CASH,
                 75_000, 0, 0, LocalDateTime.of(2025, 2, 11, 20, 30));
-        // Paid before the range, refunded inside it: on the refund sheet, never in the revenue.
         Booking refundedInside = handMade(showtime, buyer, 1, SalesChannel.ONLINE, PaymentMethod.BANK_QR,
                 100_000, 0, 0, LocalDateTime.of(2025, 2, 1, 10, 0));
         refundAt(refundedInside, buyer, LocalDateTime.of(2025, 2, 11, 9, 0));
-        // Paid inside the range, refunded after it: no revenue (no longer paid, as on the page) and no refund here.
         Booking refundedAfter = handMade(showtime, buyer, 1, SalesChannel.ONLINE, PaymentMethod.BANK_QR,
                 50_000, 0, 0, LocalDateTime.of(2025, 2, 10, 15, 0));
         refundAt(refundedAfter, buyer, LocalDateTime.of(2025, 2, 20, 9, 0));
@@ -225,7 +214,7 @@ class RevenueExportIntegrationTest extends IntegrationTestBase {
             assertThat(summaryValue(summary, "Số tiền đã hoàn trong kỳ (đ)")).isEqualTo(100_000);
 
             Sheet perDay = wb.getSheet("Theo ngày");
-            assertThat(perDay.getLastRowNum()).isEqualTo(4); // header, 3 days, total
+            assertThat(perDay.getLastRowNum()).isEqualTo(4);
             assertThat(perDay.getRow(1).getCell(1).getNumericCellValue()).isEqualTo(1);
             assertThat(perDay.getRow(1).getCell(2).getNumericCellValue()).isEqualTo(220_500);
             assertThat(perDay.getRow(2).getCell(1).getNumericCellValue()).isEqualTo(1);
@@ -273,14 +262,12 @@ class RevenueExportIntegrationTest extends IntegrationTestBase {
     @Test
     void rangesLongerThan366DaysAreRefused() throws Exception {
         User admin = account(Role.ADMIN);
-        // Exactly 366 days (2024 is a leap year) is fine.
         download(admin, LocalDate.of(2024, 1, 1), LocalDate.of(2024, 12, 31)).close();
         mvc.perform(get("/admin/revenue/export").param("from", "2024-01-01").param("to", "2025-01-01").cookie(authCookie(admin)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("Khoảng thời gian tối đa 366 ngày")));
         mvc.perform(get("/admin/revenue/export").param("from", "2024-02-01").param("to", "2024-01-01").cookie(authCookie(admin)))
                 .andExpect(status().isBadRequest());
-        // No end date means today: a start years ago is too long as well.
         mvc.perform(get("/admin/revenue/export").param("from", "2000-01-01").cookie(authCookie(admin)))
                 .andExpect(status().isBadRequest());
 
@@ -288,7 +275,6 @@ class RevenueExportIntegrationTest extends IntegrationTestBase {
         mvc.perform(get("/admin").param("from", "2000-01-01").param("to", "2025-01-01").cookie(authCookie(admin)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Khoảng thời gian tối đa 366 ngày")))
-                // Falls back to the default range: the last 14 days.
                 .andExpect(content().string(containsString("value=\"" + today.minusDays(13) + "\"")))
                 .andExpect(content().string(containsString("value=\"" + today + "\"")));
         mvc.perform(get("/admin").param("from", "2024-02-01").param("to", "2024-01-01").cookie(authCookie(admin)))

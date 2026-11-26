@@ -30,12 +30,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Till shifts at the counter. Staff only take money in: the counter manager (a MANAGER account of that cinema),
- * standing at the counter, types their e-mail and password to open a shift with the opening float, to approve a
- * refund, and to close the shift after counting the drawer. The general manager (ADMIN) works online and never
- * opens or closes a shift. Closing freezes the shift's totals so one shift's money is never mixed with the next.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -44,10 +38,6 @@ public class ShiftService {
 
     public static final String WRONG_MANAGER = "Email hoặc mật khẩu quản lý quầy không đúng";
 
-    /**
-     * BCrypt hash of a random password nobody knows. Checked when the email has no manager account, so a wrong
-     * email takes as long as a wrong password and the answer time does not tell which managers exist.
-     */
     private static final String DUMMY_HASH = "$2a$10$RaTofoAR0khASWtWz58YaukLkk6zu6rBPOa1rPMhaKbHyQ2lk.EvO";
 
     private final CounterShiftRepository shiftRepository;
@@ -61,17 +51,14 @@ public class ShiftService {
     private final ClientIp clientIp;
     private final Clock clock;
 
-    /** Money of a shift, worked out from its sales and refunds. */
     public record Summary(CounterShift shift, int cashSales, BigDecimal cashReceived, BigDecimal changeGiven,
                           int cashRefunds, BigDecimal cashRefunded, int cardSales, BigDecimal cardTotal,
                           int transferSales, BigDecimal transferTotal) {
 
-        /** Cash taken during the shift (handed over by customers, minus change and refunds): what is paid in. */
         public BigDecimal netCash() {
             return cashReceived.subtract(changeGiven).subtract(cashRefunded);
         }
 
-        /** Cash that should be in the drawer: the opening float, which stays, plus the cash taken. */
         public BigDecimal expectedCash() {
             return shift.getOpeningFloat().add(netCash());
         }
@@ -93,7 +80,6 @@ public class ShiftService {
         return shiftRepository.findTop100ByOrderByOpenedAtDesc();
     }
 
-    /** Shifts a viewer may see: the general manager sees every cinema, a counter manager only their own. */
     public List<CounterShift> recentFor(Long viewerId) {
         User viewer = userRepository.findById(viewerId).orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản"));
         if (viewer.getRole() == Role.ADMIN) {
@@ -103,7 +89,6 @@ public class ShiftService {
         return recent().stream().filter(s -> sameCinema(s, cinemaId)).toList();
     }
 
-    /** Open shifts at a counter manager's cinema, to close one a staff member left behind. */
     public List<CounterShift> openAtCinemaOf(Long managerId) {
         User manager = requireManagerAccount(managerId);
         Long cinemaId = manager.getCinema() == null ? null : manager.getCinema().getId();
@@ -120,7 +105,6 @@ public class ShiftService {
         return cinemaId == null || shift.getCinema() == null || shift.getCinema().getId().equals(cinemaId);
     }
 
-    /** The float of the last shift, offered as the default when the next one opens. */
     public BigDecimal suggestedFloat() {
         return shiftRepository.findFirstByOrderByOpenedAtDesc().map(CounterShift::getOpeningFloat).orElse(BigDecimal.valueOf(1_000_000));
     }
@@ -178,7 +162,6 @@ public class ShiftService {
         return new Summary(shift, cash, received, change, cashRefunds.size(), refunded, card, cardTotal, transfer, transferTotal);
     }
 
-    /** The manager counted the drawer: freeze the totals and close the shift. */
     @Transactional
     public CounterShift close(Long staffId, String managerEmail, String managerPassword, BigDecimal countedCash, String note) {
         User manager = verifyManager(managerEmail, managerPassword);
@@ -187,10 +170,6 @@ public class ShiftService {
         return close(shift, manager, countedCash, note);
     }
 
-    /**
-     * The counter manager, signed in on the counter computer, closes a shift a staff member left open.
-     * Only a MANAGER of the shift's cinema can do this; the general manager cannot close shifts.
-     */
     @Transactional
     public CounterShift closeAtCounter(Long shiftId, Long managerId, BigDecimal countedCash, String note) {
         User manager = requireManagerAccount(managerId);
@@ -228,7 +207,6 @@ public class ShiftService {
         return shift;
     }
 
-    /** A manager approved cancelling a paid ticket; the cash comes out of the staff member's open shift. */
     @Transactional
     public Booking refund(Long staffId, String code, String managerEmail, String managerPassword) {
         User manager = verifyManager(managerEmail, managerPassword);
@@ -237,11 +215,6 @@ public class ShiftService {
         return bookingService.refundAtCounter(code.trim().toUpperCase(java.util.Locale.ROOT), manager, shift);
     }
 
-    /**
-     * The account must be an active counter manager (MANAGER) and the password must match. This is a password
-     * check like a login, so it shares the failed-login limits: a blocked account (or address) is refused here
-     * too, and wrong passwords typed here count towards the block.
-     */
     public User verifyManager(String email, String password) {
         if (email == null || password == null || email.isBlank() || password.isEmpty()) {
             throw new BusinessException("Cần quản lý nhập email và mật khẩu");
@@ -258,7 +231,6 @@ public class ShiftService {
             User manager = userRepository.findByEmailIgnoreCase(email.trim())
                     .filter(u -> u.getRole() == Role.MANAGER && u.isEnabled())
                     .orElse(null);
-            // Always run BCrypt, even without an account, so both answers take the same time.
             boolean matches = passwordEncoder.matches(password, manager == null ? DUMMY_HASH : manager.getPasswordHash());
             if (manager == null || !matches) {
                 throw new BusinessException(attempt.failed() ? LoginAttemptService.BLOCKED_MESSAGE : WRONG_MANAGER);
@@ -278,7 +250,6 @@ public class ShiftService {
                 .orElseThrow(() -> new BusinessException("Chỉ quản lý quầy mới kết ca được"));
     }
 
-    /** A counter manager only works the tills of their own cinema. */
     private static void checkCinema(User manager, Long cinemaId) {
         if (manager.getCinema() != null && cinemaId != null && !manager.getCinema().getId().equals(cinemaId)) {
             throw new BusinessException("Quản lý quầy của " + manager.getCinema().getName() + " không duyệt được ca của rạp khác");

@@ -28,7 +28,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** The drag-and-drop seat layout editor, end to end: admin saves a layout, customers see it. */
 class RoomLayoutIntegrationTest extends IntegrationTestBase {
 
     @Autowired ObjectMapper json;
@@ -50,7 +49,6 @@ class RoomLayoutIntegrationTest extends IntegrationTestBase {
 
     @Test
     void adminRearrangesRoomAndCustomersSeeTheNewLayout() throws Exception {
-        // Room of 3 rows x 4 seats (A-B standard, C VIP) with one showtime tomorrow.
         Showtime st = showtimeTomorrow();
         Long roomId = st.getRoom().getId();
         Cookie admin = authCookie(account(Role.ADMIN));
@@ -65,17 +63,13 @@ class RoomLayoutIntegrationTest extends IntegrationTestBase {
         for (LayoutSeat s : seats.values()) {
             String name = s.row() + s.number();
             switch (name) {
-                // Aisle: A3 and A4 move two columns right.
                 case "A3", "A4" -> layout.add(with(s, s.row(), s.number(), s.type(), true, s.x() + 2, s.y()));
-                // Swap the names of B1 and B2.
                 case "B1" -> layout.add(with(s, "B", 2, s.type(), true, s.x(), s.y()));
                 case "B2" -> layout.add(with(s, "B", 1, s.type(), true, s.x(), s.y()));
-                // C4 becomes an aisle (not sold in new showtimes).
                 case "C4" -> layout.add(with(s, "C", 4, s.type(), false, s.x(), s.y()));
                 default -> layout.add(s);
             }
         }
-        // A couple seat after an empty walkway line (line 3 stays empty).
         layout.add(new LayoutSeat(null, "D", 1, SeatType.COUPLE, true, 1, 4));
 
         save(admin, roomId, layout)
@@ -90,20 +84,17 @@ class RoomLayoutIntegrationTest extends IntegrationTestBase {
         assertThat(after.get("D1").type()).isEqualTo(SeatType.COUPLE);
         assertThat(after.get("D1").y()).isEqualTo(4);
 
-        // The existing showtime is drawn with the new positions: A3 is now in grid column 5.
         Cookie member = authCookie(member(25));
         mvc.perform(get("/booking/showtime/" + st.getId()).cookie(member))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("grid-column:5 / span 1")));
 
-        // A showtime created afterwards sells the new couple seat and not the aisle C4.
         Showtime later = showtimeService.create(st.getMovie(), st.getRoom(),
                 st.getStartTime().plusHours(4), ScreenFormat.TWO_D, false);
         String map = mvc.perform(get("/api/showtimes/" + later.getId() + "/seats"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(map).contains("\"label\":\"D1\"").doesNotContain("\"label\":\"C4\"");
         assertThat(json.readTree(map).path("columns").asInt()).isEqualTo(6);
-        // The empty line before row D is drawn as a walkway.
         mvc.perform(get("/booking/showtime/" + later.getId()).cookie(member))
                 .andExpect(content().string(containsString("seat-row walkway")))
                 .andExpect(content().string(containsString("grid-column:2 / span 2")));
@@ -116,18 +107,15 @@ class RoomLayoutIntegrationTest extends IntegrationTestBase {
         Cookie admin = authCookie(account(Role.ADMIN));
         User buyer = member(30);
         Map<String, LayoutSeat> seats = byName(roomId);
-        // A1 is held by a customer for the upcoming showtime.
         Long a1ShowtimeSeat = showtimeSeatRepository.findSeatMap(st.getId()).stream()
                 .filter(ss -> ss.getSeat().getLabel().equals("A1")).findFirst().orElseThrow().getId();
         bookingService.holdSeats(buyer.getId(), st.getId(), List.of(a1ShowtimeSeat));
 
-        // Deleting B4, which the showtime uses, is refused.
         List<LayoutSeat> withoutB4 = seats.values().stream().filter(s -> !(s.row() + s.number()).equals("B4")).toList();
         save(admin, roomId, withoutB4)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("Không xoá được ghế B4")));
 
-        // Renaming the held seat A1 is refused; moving it is fine.
         List<LayoutSeat> renamed = seats.values().stream()
                 .map(s -> (s.row() + s.number()).equals("A1") ? with(s, "Z", 1, s.type(), true, s.x(), s.y()) : s)
                 .toList();
@@ -142,7 +130,6 @@ class RoomLayoutIntegrationTest extends IntegrationTestBase {
         save(admin, roomId, moved).andExpect(status().isOk());
         assertThat(byName(roomId).get("A1").x()).isEqualTo(10);
 
-        // Overlapping seats are refused with the names of both seats.
         List<LayoutSeat> overlap = new ArrayList<>(byName(roomId).values());
         overlap.add(new LayoutSeat(null, "X", 1, SeatType.STANDARD, true, 10, 0));
         save(admin, roomId, overlap)
@@ -158,7 +145,7 @@ class RoomLayoutIntegrationTest extends IntegrationTestBase {
         save(authCookie(account(Role.STAFF)), roomId, layout).andExpect(status().isForbidden());
         mvc.perform(post("/admin/cinemas/rooms/" + roomId + "/layout").cookie(authCookie(account(Role.ADMIN)))
                         .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(layout)))
-                .andExpect(status().isForbidden()); // no CSRF token
+                .andExpect(status().isForbidden());
         mvc.perform(get("/booking/showtime/" + st.getId()).cookie(authCookie(member(20))))
                 .andExpect(content().string(not(containsString("seat gap"))));
     }

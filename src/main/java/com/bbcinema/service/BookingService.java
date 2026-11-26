@@ -28,11 +28,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 
-/**
- * The booking life cycle: hold seats -> choose combos -> apply discounts -> pay -> (cancel | check in).
- * Holding is the critical step: seats are loaded with a row lock so two people can never hold the
- * same seat, and a hold that is not paid in time is released by {@link #expireOverdueBookings()}.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -55,34 +50,24 @@ public class BookingService {
     private final MemberCodeService memberCodeService;
     private final AudienceTicketService audienceTicketService;
 
-    /** Refusal for a member trying to change a ticket bought at the counter. */
     public static final String COUNTER_ONLY = "Vé mua tại quầy chỉ được thay đổi hoặc huỷ tại quầy.";
 
-    /** Refusal for a counter sale with a member attached whose name staff did not confirm. */
     public static final String MEMBER_NOT_CONFIRMED = "Vui lòng xác nhận họ tên khách thành viên trước khi bán vé.";
     private final ApplicationEventPublisher eventPublisher;
     private final AppProperties properties;
     private final Clock clock;
-
-    // ------------------------------------------------------------------ queries
 
     public Booking getByCode(String code) {
         return bookingRepository.findDetailedByCode(code)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy đơn đặt vé " + code));
     }
 
-    /** Loads a booking for a viewer. Members only see their own bookings; staff and admins see all. */
     public Booking getForViewer(String code, Long viewerId, Role viewerRole) {
         Booking booking = getByCode(code);
         checkOwner(booking, viewerId, viewerRole);
         return booking;
     }
 
-    /**
-     * Loads a booking the viewer wants to change (combos, promotion, points, payment, cancel). Besides the owner
-     * check, a member cannot change a ticket bought at the counter: it was sold, paid and (if needed) refunded
-     * through a till shift, so the member may only view it online. Every owner action goes through here.
-     */
     public Booking getForOwnerChange(String code, Long viewerId, Role viewerRole) {
         Booking booking = getByCode(code);
         checkOwner(booking, viewerId, viewerRole);
@@ -105,10 +90,6 @@ public class BookingService {
         return paymentRepository.findByBookingIdOrderByCreatedAtDesc(bookingId);
     }
 
-    /**
-     * Whether the viewer may cancel the booking from its ticket page. Members never may for a ticket bought at
-     * the counter: that goes back to the counter (see {@link #getForOwnerChange}).
-     */
     public boolean canCancel(Booking booking, Role viewerRole) {
         if (counterOnly(booking, viewerRole)) {
             return false;
@@ -132,13 +113,6 @@ public class BookingService {
         return pointService.maxRedeemable(booking.getUser(), afterPromotion);
     }
 
-    // ------------------------------------------------------------------ hold seats
-
-    /**
-     * Step 1 of online booking: holds the chosen seats for the member for a few minutes.
-     *
-     * @throws SeatUnavailableException when another customer got one of the seats first
-     */
     @Transactional
     public Booking holdSeats(Long userId, Long showtimeId, List<Long> showtimeSeatIds) {
         User user = userService.getById(userId);
@@ -222,8 +196,6 @@ public class BookingService {
         return code;
     }
 
-    // ------------------------------------------------------------------ combos, promotion, points
-
     @Transactional
     public Booking updateCombos(String code, Long userId, Map<Long, Integer> quantities) {
         Booking booking = getEditable(code, userId);
@@ -258,7 +230,6 @@ public class BookingService {
             }
         }
         if (!booking.getCombos().isEmpty()) {
-            // The snacks come from the stock of the cinema where the film is shown.
             inventoryService.checkAvailable(booking.getShowtime().getRoom().getCinema(), booking.getCombos());
         }
         booking.setComboAmount(comboAmount);
@@ -312,10 +283,6 @@ public class BookingService {
         }
     }
 
-    /**
-     * True when an unpaid booking is past its hold time. The cleanup job only runs every 30 seconds,
-     * so the seats may still look held for a moment after this becomes true.
-     */
     public boolean isHoldExpired(Booking booking) {
         return booking.isPending() && booking.getExpiresAt() != null
                 && booking.getExpiresAt().isBefore(LocalDateTime.now(clock));
@@ -325,17 +292,14 @@ public class BookingService {
         return booking.getTicketAmount().add(booking.getComboAmount());
     }
 
-    /** Recomputes discounts and the total. Called after every change to the order. */
     void recalculate(Booking booking) {
-        // 1. Membership tier discount (members only) or audience tickets (counter), whichever is better,
-        // 2. promotion code (not with audience tickets), 3. points.
         BigDecimal fullPrice = subtotal(booking);
         MemberTier tier = booking.getUser() == null ? null : membershipService.tierOf(booking.getUser());
         BigDecimal tierDiscount = tier == null ? BigDecimal.ZERO : membershipService.discountOn(tier, fullPrice);
         BigDecimal audienceDiscount = audienceDiscountOf(booking);
         if (audienceDiscount.signum() > 0 && tierDiscount.signum() > 0) {
             if (tierDiscount.compareTo(audienceDiscount) > 0) {
-                clearAudienceTickets(booking); // the member's tier gives more: sell ordinary tickets
+                clearAudienceTickets(booking);
                 audienceDiscount = BigDecimal.ZERO;
             } else {
                 tierDiscount = BigDecimal.ZERO;
@@ -345,7 +309,7 @@ public class BookingService {
         booking.setTierDiscount(tierDiscount);
         booking.setAudienceDiscount(audienceDiscount);
         if (audienceDiscount.signum() > 0) {
-            booking.setPromotion(null); // promotion codes do not combine with audience tickets
+            booking.setPromotion(null);
         }
         BigDecimal subtotal = fullPrice.subtract(tierDiscount).subtract(audienceDiscount);
         BigDecimal promotionDiscount = BigDecimal.ZERO;
@@ -354,7 +318,6 @@ public class BookingService {
                 PromotionService.checkUsable(booking.getPromotion(), subtotal, LocalDate.now(clock), booking.getUser());
                 promotionDiscount = PromotionService.discountFor(booking.getPromotion(), subtotal);
             } catch (BusinessException e) {
-                // The order changed and the code no longer applies (e.g. below the minimum order).
                 booking.setPromotion(null);
             }
         }
@@ -384,9 +347,6 @@ public class BookingService {
         });
     }
 
-    // ------------------------------------------------------------------ payment
-
-    /** Demo payment: the member clicks "Pay" and the order is paid at once. */
     @Transactional
     public Booking payWithMock(String code, Long userId) {
         Booking booking = getForOwnerChange(code, userId, Role.USER);
@@ -394,10 +354,6 @@ public class BookingService {
         return confirmPayment(booking, PaymentMethod.MOCK, "MOCK-" + booking.getCode(), null);
     }
 
-    /**
-     * Starts a bank transfer: the booking waits for the money, with a pending payment the QR page refers to.
-     * Members may only start it for their own booking; staff for any (counter sales).
-     */
     @Transactional
     public Booking startBankTransfer(String code, Long viewerId, Role viewerRole) {
         Booking booking = getForOwnerChange(code, viewerId, viewerRole);
@@ -415,10 +371,6 @@ public class BookingService {
         return booking;
     }
 
-    /**
-     * The bank received a transfer for this booking (reported by SePay, by a member of staff, or by the demo
-     * button). Less money than the total is refused; a second report of the same booking changes nothing.
-     */
     @Transactional
     public Booking confirmBankTransfer(String code, BigDecimal amountReceived, String bankReference) {
         Booking booking = getByCode(code);
@@ -436,12 +388,6 @@ public class BookingService {
         return "QR-" + bookingCode;
     }
 
-    /**
-     * Marks a booking as paid: seats become BOOKED, the promotion use and the points are recorded,
-     * and a ticket e-mail is sent after the transaction commits. Calling it twice is harmless.
-     * A payment that arrives after the hold time is refused even if the cleanup job has not released
-     * the seats yet.
-     */
     @Transactional
     public Booking confirmPayment(Booking booking, PaymentMethod method, String transactionRef, String gatewayTransactionNo) {
         if (booking.isPaid()) {
@@ -502,15 +448,12 @@ public class BookingService {
         }
         payment.setPaidAt(now);
         paymentRepository.save(payment);
-        // Paid: the combos' ingredients leave the stock (the money is in, so this never refuses).
         inventoryService.takeForOrder(booking);
 
         eventPublisher.publishEvent(new BookingPaidEvent(booking.getCode()));
         log.info("Booking {} paid by {} ({}đ)", booking.getCode(), method, booking.getTotalAmount());
         return booking;
     }
-
-    // ------------------------------------------------------------------ cancel / expire
 
     @Transactional
     public Booking cancel(String code, Long viewerId, Role viewerRole) {
@@ -526,7 +469,6 @@ public class BookingService {
             throw new BusinessException("Đơn " + booking.getCode() + " " + booking.getStatus().getLabel().toLowerCase());
         }
         if (viewerRole == Role.STAFF || viewerRole == Role.MANAGER) {
-            // At the counter money only comes in; a refund goes through refundAtCounter in a shift, approved by the manager.
             throw new BusinessException("Nhân viên quầy không được hoàn tiền. Cần quản lý quầy duyệt huỷ vé tại quầy.");
         }
         boolean admin = viewerRole == Role.ADMIN;
@@ -536,10 +478,6 @@ public class BookingService {
         return refund(booking, now, admin ? userService.getById(viewerId) : null, null);
     }
 
-    /**
-     * A manager approved cancelling a paid ticket at the counter: the money is handed back from the drawer of
-     * {@code shift}. Checked-in tickets cannot be refunded.
-     */
     @Transactional
     public Booking refundAtCounter(String code, User manager, CounterShift shift) {
         Booking booking = getByCode(code);
@@ -579,7 +517,6 @@ public class BookingService {
         return booking;
     }
 
-    /** Releases the seats of every unpaid booking whose hold time is over. Run by a scheduled job. */
     @Transactional
     public int expireOverdueBookings() {
         LocalDateTime now = LocalDateTime.now(clock);
@@ -602,16 +539,6 @@ public class BookingService {
         alignReleasedSeatPrices(released);
     }
 
-    /**
-     * A seat that was held or sold while its showtime was re-priced (a holiday added or removed) kept
-     * the old price. When it comes back on sale it takes the price the other free seats of the same
-     * type in that showtime now have, if they all agree; otherwise (they disagree, or none is free)
-     * it keeps its own.
-     * <p>
-     * Seats are grouped by their current type. If the room layout changed a seat's type after the
-     * showtime was created (the showtime seat does not record the type it was priced with), the
-     * released seat takes the price of its new type; the holiday re-pricing does the same.
-     */
     private void alignReleasedSeatPrices(List<ShowtimeSeat> released) {
         if (released.isEmpty()) {
             return;
@@ -630,17 +557,6 @@ public class BookingService {
         }
     }
 
-    // ------------------------------------------------------------------ counter sales and check-in
-
-    /**
-     * A staff member sells tickets at the counter. Cash and card (POS terminal, with its approval code) are paid
-     * at once. A bank transfer leaves the booking pending until the money arrives; e-wallets need their merchant
-     * account and are refused until one is set up.
-     * <p>
-     * When staff attached a member (by member code or phone), the booking belongs to that member: the tier
-     * discount comes from the same {@link #recalculate} as online orders and the member earns points when it is
-     * paid. Promotion codes and point redemption stay online-only.
-     */
     @Transactional
     public Booking sellAtCounter(Long staffId, Long showtimeId, CounterSaleForm form) {
         PaymentMethod method = form.getPaymentMethod() == null ? PaymentMethod.CASH : form.getPaymentMethod();
@@ -670,8 +586,6 @@ public class BookingService {
         if (!showtime.getEndTime().isAfter(now)) {
             throw new BusinessException("Suất chiếu đã kết thúc");
         }
-        // The member code comes from the browser: resolve it again (enabled, confirmed member, never staff), and
-        // only once staff confirmed who the customer is.
         User member = null;
         if (form.getMemberCode() != null && !form.getMemberCode().isBlank()) {
             if (!form.isMemberConfirmed()) {
@@ -708,16 +622,11 @@ public class BookingService {
         return booking;
     }
 
-    /** The successful payment of a paid booking, if any (shown on the counter receipt). */
     public Payment paymentOf(Booking booking) {
         return paymentRepository.findByBookingIdOrderByCreatedAtDesc(booking.getId()).stream()
                 .filter(p -> p.getStatus() == PaymentStatus.SUCCESS).findFirst().orElse(null);
     }
 
-    /**
-     * Checks the money taken at the counter against the order total and returns the change to hand back.
-     * Cash must cover the total; a card slip must show exactly the total, otherwise the POS sale is wrong.
-     */
     static BigDecimal counterChange(PaymentMethod method, BigDecimal received, BigDecimal total) {
         if (method == PaymentMethod.CASH) {
             if (received == null) {
@@ -744,7 +653,6 @@ public class BookingService {
         return String.format(Locale.ROOT, "%,d", amount.longValue()).replace(',', '.') + "đ";
     }
 
-    /** Ticket check at the cinema entrance. */
     @Transactional
     public Booking checkIn(String code) {
         Booking booking = getByCode(code.trim().toUpperCase(Locale.ROOT));
@@ -768,9 +676,6 @@ public class BookingService {
         return booking;
     }
 
-    // ------------------------------------------------------------------ helpers
-
-    /** A member looking at a ticket sold at the counter: view only. */
     private static boolean counterOnly(Booking booking, Role viewerRole) {
         return booking.getChannel() == SalesChannel.COUNTER && !viewerRole.isInternal();
     }

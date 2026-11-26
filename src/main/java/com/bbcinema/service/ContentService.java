@@ -22,7 +22,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** News, promotion articles and home page banners. */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -32,8 +31,6 @@ public class ContentService {
     private final BannerRepository bannerRepository;
     private final FileStorageService fileStorageService;
     private final Clock clock;
-
-    // ----- Posts -----
 
     public Page<Post> publishedPosts(PostType type, Pageable pageable) {
         return type == null
@@ -105,8 +102,6 @@ public class ContentService {
         }
         return slug;
     }
-
-    // ----- Banners -----
 
     public List<Banner> activeBanners() {
         return bannerRepository.findByActiveTrueOrderBySortOrderAsc();

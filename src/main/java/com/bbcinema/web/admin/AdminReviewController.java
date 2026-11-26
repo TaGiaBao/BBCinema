@@ -9,7 +9,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Lets admins hide reviews that break the rules (they then no longer count in the average). */
 @Controller
 @RequestMapping("/admin/reviews")
 @RequiredArgsConstructor

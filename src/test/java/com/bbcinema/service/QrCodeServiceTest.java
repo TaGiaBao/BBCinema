@@ -18,9 +18,9 @@ class QrCodeServiceTest {
     @Test
     void modulesForTheMailTableScanBackToTheBookingCode() throws Exception {
         boolean[][] modules = qr.modules("2U38498R");
-        assertThat(modules.length).isEqualTo(modules[0].length).isEqualTo(21 + 4); // version 1 + 2-module quiet zone
-        assertThat(modules[0][0]).isFalse(); // quiet zone is light
-        assertThat(modules[2][2]).isTrue();  // finder pattern corner
+        assertThat(modules.length).isEqualTo(modules[0].length).isEqualTo(21 + 4);
+        assertThat(modules[0][0]).isFalse();
+        assertThat(modules[2][2]).isTrue();
 
         int cell = 6;
         BufferedImage image = new BufferedImage(modules.length * cell, modules.length * cell, BufferedImage.TYPE_INT_RGB);

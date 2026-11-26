@@ -47,12 +47,10 @@ public class ShowtimeService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy suất chiếu"));
     }
 
-    /** Showtimes of a movie in a cinema on one day. On today's date, shows that already started are hidden. */
     public List<Showtime> findForMovie(Long movieId, Long cinemaId, LocalDate date) {
         return showtimeRepository.findForMovieInCinema(movieId, cinemaId, startOfVisibleDay(date), date.plusDays(1).atStartOfDay());
     }
 
-    /** The day's schedule of a cinema, grouped by movie. */
     public List<MovieSchedule> scheduleForCinema(Long cinemaId, LocalDate date) {
         List<Showtime> showtimes = showtimeRepository.findForCinema(cinemaId, startOfVisibleDay(date), date.plusDays(1).atStartOfDay());
         Map<Movie, List<Showtime>> grouped = showtimes.stream()
@@ -64,7 +62,6 @@ public class ShowtimeService {
         return showtimeRepository.search(cinemaId, movieId, from.atStartOfDay(), to.plusDays(1).atStartOfDay(), pageable);
     }
 
-    /** Customers can see and book showtimes this many days ahead, today included. */
     public static final int BOOKING_WINDOW_DAYS = 14;
 
     public List<LocalDate> upcomingDates() {
@@ -79,8 +76,6 @@ public class ShowtimeService {
                 .collect(Collectors.toMap(ss -> ss.getSeat().getId(), ss -> ss));
         LocalDateTime now = LocalDateTime.now(clock);
 
-        // Seats sit where the admin placed them on the room grid. Only seats on sale in this
-        // showtime are drawn; aisles and empty grid lines stay as space.
         Map<Seat, SeatLayout.Position> positions = SeatLayout.positions(layout);
         int gridRows = SeatLayout.rows(layout, positions);
         List<List<SeatCell>> cellsByLine = new ArrayList<>();
@@ -112,14 +107,12 @@ public class ShowtimeService {
             cells.sort(java.util.Comparator.comparingInt(SeatCell::x));
             seatRows.add(new SeatRow(labelByLine.get(y), cells));
         }
-        // Trim empty lines at the back (seats that are not on sale) so the map ends at the last seat.
         while (!seatRows.isEmpty() && seatRows.get(seatRows.size() - 1).cells().isEmpty()) {
             seatRows.remove(seatRows.size() - 1);
         }
         return new SeatMap(showtimeId, seatRows, SeatLayout.columns(layout, positions), available, bySeatId.size());
     }
 
-    /** A hold that has run out counts as free even before the cleanup job releases it. */
     static SeatStatus effectiveStatus(ShowtimeSeat ss, LocalDateTime now) {
         if (ss.getStatus() == SeatStatus.HELD && ss.getHoldExpiresAt() != null && ss.getHoldExpiresAt().isBefore(now)) {
             return SeatStatus.AVAILABLE;
@@ -127,12 +120,6 @@ public class ShowtimeService {
         return ss.getStatus();
     }
 
-    /**
-     * Creates showtimes for every date in the range at every listed time. Each new showtime gets a
-     * row per active seat with the price taken from the price table.
-     *
-     * @return the number of showtimes created
-     */
     @Transactional
     public int createShowtimes(ShowtimeForm form) {
         Movie movie = movieService.getById(form.getMovieId());
@@ -176,10 +163,6 @@ public class ShowtimeService {
                 start.plusMinutes(movie.getDurationMinutes() + (long) properties.booking().cleaningMinutes()));
     }
 
-    /**
-     * Creates a showtime that holds its room until {@code end} (movie plus cleaning). The automatic schedule
-     * passes its own end, which also counts the trailers and the cleaning time for the room's size.
-     */
     @Transactional
     public Showtime create(Movie movie, Room room, LocalDateTime start, ScreenFormat format, ShowLanguage language,
                            boolean special, LocalDateTime end) {
@@ -221,7 +204,6 @@ public class ShowtimeService {
         return showtime;
     }
 
-    /** Cancels a showtime that has not sold any ticket yet. */
     @Transactional
     public void cancel(Long showtimeId) {
         Showtime showtime = getDetailed(showtimeId);

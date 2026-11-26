@@ -15,15 +15,12 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** News / promotion articles and home page banners. */
 @Controller
 @RequestMapping("/admin")
 @RequiredArgsConstructor
 public class AdminContentController {
 
     private final ContentService contentService;
-
-    // ----- posts
 
     @GetMapping("/posts")
     public String posts(Model model) {
@@ -74,8 +71,6 @@ public class AdminContentController {
         model.addAttribute("menu", "posts");
         return "admin/posts/form";
     }
-
-    // ----- banners
 
     @GetMapping("/banners")
     public String banners(Model model) {

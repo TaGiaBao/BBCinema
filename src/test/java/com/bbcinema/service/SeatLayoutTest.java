@@ -29,7 +29,6 @@ class SeatLayoutTest {
 
         assertThat(pos.get(a1)).isEqualTo(new SeatLayout.Position(0, 0));
         assertThat(pos.get(a2)).isEqualTo(new SeatLayout.Position(1, 0));
-        // Row C is the second row letter in use; couple seats are two columns wide.
         assertThat(pos.get(c1)).isEqualTo(new SeatLayout.Position(0, 1));
         assertThat(pos.get(c2)).isEqualTo(new SeatLayout.Position(2, 1));
         assertThat(SeatLayout.columns(List.of(a1, a2, c1, c2), pos)).isEqualTo(4);

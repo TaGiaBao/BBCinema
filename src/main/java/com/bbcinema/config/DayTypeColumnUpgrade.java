@@ -16,15 +16,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Locale;
 
-/**
- * Dev and demo databases only (Hibernate {@code ddl-auto: update}, Flyway off). Hibernate stores
- * {@code ticket_prices.day_type} as a native ENUM on MySQL and H2, and {@code update} never widens
- * an existing column, so a database created before holiday prices refuses 'HOLIDAY'. This adds the
- * value at start-up. Production gets the same change from the V17 migration, so this never runs there.
- * <p>
- * Safe to run on every start: it does nothing when the column is not an ENUM (or the table does
- * not exist) or already accepts HOLIDAY, and a failure is only logged.
- */
 @Slf4j
 @Component
 @Order(0)
@@ -33,9 +24,7 @@ import java.util.Locale;
 public class DayTypeColumnUpgrade implements ApplicationRunner {
 
     static final String VALUES = "'HOLIDAY','WEEKDAY','WEEKEND'";
-    /** MySQL, and H2 in MySQL mode (the dev H2 URL uses MODE=MySQL). */
     static final String MYSQL_SYNTAX = "ALTER TABLE ticket_prices MODIFY COLUMN day_type ENUM(" + VALUES + ") NOT NULL";
-    /** H2 without MySQL mode. */
     static final String H2_SYNTAX = "ALTER TABLE ticket_prices ALTER COLUMN day_type ENUM(" + VALUES + ") NOT NULL";
 
     private final DataSource dataSource;
@@ -49,7 +38,6 @@ public class DayTypeColumnUpgrade implements ApplicationRunner {
         upgrade();
     }
 
-    /** @return true when the column was widened by this call */
     boolean upgrade() {
         try (Connection connection = dataSource.getConnection()) {
             if (!needsHoliday(connection)) {
@@ -73,7 +61,6 @@ public class DayTypeColumnUpgrade implements ApplicationRunner {
         }
     }
 
-    /** True when day_type is an ENUM column whose values do not include HOLIDAY. */
     private static boolean needsHoliday(Connection connection) throws SQLException {
         DatabaseMetaData meta = connection.getMetaData();
         String typeName = null;
@@ -86,22 +73,15 @@ public class DayTypeColumnUpgrade implements ApplicationRunner {
             }
         }
         if (typeName == null || !typeName.toUpperCase(Locale.ROOT).startsWith("ENUM")) {
-            return false; // no table yet, or a VARCHAR column that takes any value
+            return false;
         }
         return !acceptsHoliday(connection);
     }
 
-    /**
-     * Reads the allowed values where the database lists them (MySQL COLUMN_TYPE, H2 ENUM_VALUES).
-     * When neither works it answers false: the ALTER that follows is harmless on a column that
-     * already has the three values.
-     */
     private static boolean acceptsHoliday(Connection connection) {
         String[] queries = {
-                // MySQL
                 "SELECT column_type FROM information_schema.columns WHERE table_schema = DATABASE()"
                         + " AND table_name = 'ticket_prices' AND column_name = 'day_type'",
-                // H2 2.x
                 "SELECT value_name FROM information_schema.enum_values WHERE LOWER(object_name) = 'ticket_prices'"
                         + " AND LOWER(enum_identifier) IN (SELECT LOWER(dtd_identifier) FROM information_schema.columns"
                         + " WHERE LOWER(table_name) = 'ticket_prices' AND LOWER(column_name) = 'day_type')"
@@ -120,7 +100,6 @@ public class DayTypeColumnUpgrade implements ApplicationRunner {
                     return false;
                 }
             } catch (SQLException notThisDatabase) {
-                // try the next dialect
             }
         }
         return false;

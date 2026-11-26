@@ -1,7 +1,5 @@
-// Counts down the seat hold time; when it reaches zero the page reloads to show the expired state.
 (function () {
   'use strict';
-  // Translated text for the page language (window.bbT from layout/main.html), Vietnamese otherwise.
   const t = (key, fallback, ...args) => (window.bbT ? window.bbT(key, fallback) : fallback)
     .replace(/\{(\d)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
   document.querySelectorAll('[data-expires-at]').forEach((el) => {

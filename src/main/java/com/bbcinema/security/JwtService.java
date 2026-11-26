@@ -15,7 +15,6 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.Optional;
 
-/** Issues and verifies JSON Web Tokens signed with HMAC-SHA256. */
 @Service
 public class JwtService {
 
@@ -45,7 +44,6 @@ public class JwtService {
                 .compact();
     }
 
-    /** Returns the e-mail inside a valid, unexpired token, or empty for any bad token. */
     public Optional<String> extractEmail(String token) {
         try {
             Claims claims = Jwts.parser()

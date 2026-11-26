@@ -8,10 +8,6 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * A counter staff member's shift at the till. A manager (ADMIN) opens it with the opening float and closes it
- * after counting the drawer; the totals of the shift are frozen into the row when it closes.
- */
 @Entity
 @Table(name = "counter_shifts")
 @Getter
@@ -38,7 +34,6 @@ public class CounterShift {
     @JoinColumn(name = "opened_by_id")
     private User openedBy;
 
-    /** Small change put in the drawer by the manager at the start; it stays in the drawer at the end. */
     @Column(name = "opening_float", nullable = false, precision = 12, scale = 0)
     private BigDecimal openingFloat = BigDecimal.ZERO;
 
@@ -49,11 +44,9 @@ public class CounterShift {
     @JoinColumn(name = "closed_by_id")
     private User closedBy;
 
-    /** Cash the manager counted in the drawer at closing (float included). */
     @Column(name = "counted_cash", precision = 12, scale = 0)
     private BigDecimal countedCash;
 
-    // Totals frozen at closing time.
     @Column(name = "cash_sales")
     private Integer cashSales;
 
@@ -81,7 +74,6 @@ public class CounterShift {
     @Column(name = "transfer_total", precision = 12, scale = 0)
     private BigDecimal transferTotal;
 
-    /** Cash that should be in the drawer: float + cash taken - change - refunds. */
     @Column(name = "expected_cash", precision = 12, scale = 0)
     private BigDecimal expectedCash;
 
@@ -92,7 +84,6 @@ public class CounterShift {
         return closedAt == null;
     }
 
-    /** Counted minus expected: positive means extra cash, negative means the drawer is short. */
     public BigDecimal getDifference() {
         return countedCash == null || expectedCash == null ? null : countedCash.subtract(expectedCash);
     }

@@ -23,11 +23,6 @@ import org.thymeleaf.context.Context;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
-/**
- * Sends the e-ticket with its QR code after a booking is paid. Runs in the background so a slow
- * mail server never delays the payment page. When mail is turned off, it only writes a log line.
- * In a demo (app.demo-mailbox) every mail is also kept by {@link DemoMailbox} so it can be shown on screen.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -90,7 +85,6 @@ public class MailService {
         JavaMailSender sender = mailSender.getIfAvailable();
         boolean sending = properties.mail().enabled() && sender != null;
         if (!sending && !demoMailbox.isEnabled()) {
-            // Demo mode without e-mail: the link is only written to the server log.
             log.info("Mail is off. Password reset link for {}: {}", event.email(), event.link());
             return;
         }
@@ -151,10 +145,6 @@ public class MailService {
         }
     }
 
-    /**
-     * "Chúc mừng sinh nhật": the member's personal birthday code, its value, until when it works and a link to book.
-     * Kept in the demo mailbox like the other mails; never really sent to reserved or sample addresses.
-     */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
@@ -198,24 +188,15 @@ public class MailService {
         }
     }
 
-    /**
-     * The sample accounts the demo data creates (user@bbcinema.vn, teen@bbcinema.vn...): the cinema does not own that
-     * domain, so their birthday mails are only kept in the demo mailbox, never really sent.
-     */
     static boolean isSampleAccount(String email) {
         return email.toLowerCase(java.util.Locale.ROOT).endsWith("@bbcinema.vn");
     }
 
-    /** Bookings made by the demo data at start-up: their tickets would otherwise be mailed out for real. */
     private boolean isSampleBooking(Booking booking) {
         return paymentRepository.findByBookingIdOrderByCreatedAtDesc(booking.getId()).stream()
                 .anyMatch(p -> com.bbcinema.config.DataSeeder.SEED_MARK.equals(p.getGatewayTransactionNo()));
     }
 
-    /**
-     * Addresses on domains reserved for examples (RFC 2606: example.com, .test, .invalid...) can never
-     * receive mail. The demo customers use them, so their tickets are not mailed.
-     */
     static boolean isReservedAddress(String email) {
         String domain = email.substring(email.lastIndexOf('@') + 1).toLowerCase(java.util.Locale.ROOT);
         return domain.matches("(.+\\.)?example\\.(com|net|org)") || domain.matches(".+\\.(test|example|invalid|localhost)");

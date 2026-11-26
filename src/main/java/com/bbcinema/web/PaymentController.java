@@ -11,7 +11,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Map;
 
-/** Pages that VNPay calls after the customer pays. */
 @Controller
 @RequestMapping("/payment")
 @RequiredArgsConstructor
@@ -19,7 +18,6 @@ public class PaymentController {
 
     private final VnPayService vnPayService;
 
-    /** The customer's browser comes back here from VNPay. */
     @GetMapping("/vnpay-return")
     public String vnpayReturn(@RequestParam Map<String, String> params, RedirectAttributes redirect) {
         VnPayService.VnPayResult result;
@@ -36,7 +34,6 @@ public class PaymentController {
         return "redirect:/booking/" + result.bookingCode() + (result.success() ? "" : "/checkout");
     }
 
-    /** Server-to-server notification from VNPay (IPN). The reply format is defined by VNPay. */
     @GetMapping("/vnpay-ipn")
     @ResponseBody
     public Map<String, String> vnpayIpn(@RequestParam Map<String, String> params) {

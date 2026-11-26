@@ -12,14 +12,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Map;
 
-/** Draws the QR code printed on tickets; it encodes the booking code that staff scan at the door. */
 @Service
 public class QrCodeService {
 
-    /**
-     * The QR code as rows of dark (true) and light modules, with a 2-module quiet zone. E-mails draw it as an HTML
-     * table, because mail apps (Gmail on phones especially) do not reliably show embedded pictures.
-     */
     public boolean[][] modules(String text) {
         try {
             BitMatrix matrix = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0,

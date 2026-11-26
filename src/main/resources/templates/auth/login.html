@@ -8,7 +8,6 @@
         <div class="panel p-4">
             <h1 class="h3 mb-1">[[#{ui.dang_nhap}]]</h1>
             <p class="text-muted mb-4">[[#{ui.dang_nhap_de_dat_ve}]]</p>
-            <!-- The error itself is shown by the layout's message bar at the top of the page. -->
             <form th:if="${unverified}" th:action="@{/verify-email/resend}" method="post" class="mb-3">
                 <input type="hidden" name="email" th:value="${email}">
                 <button class="btn btn-outline-navy w-100" type="submit"><i class="bi bi-envelope"></i> [[#{verify.resend}]]</button>
@@ -34,11 +33,6 @@
                     [[#{ui.dang_nhap_bang_google}]]</a>
             </th:block>
             <p class="mt-3 mb-0 text-center small">[[#{ui.chua_co_tai_khoan}]] <a href="/register">[[#{ui.dang_ky_thanh_vien}]]</a></p>
-        </div>
-        <div class="panel p-3 mt-3 small">
-            <div class="fw-bold mb-1">[[#{ui.tai_khoan_dung_thu}]]</div>
-            <div>[[#{ui.thanh_vien_2}]] <code>[[#{page.auth_login.user_bbcinema_vn}]]</code> / <code>[[#{page.auth_login.user_123}]]</code></div>
-            <div>[[#{ui.duoi_16_tuoi}]] <code>[[#{page.auth_login.teen_bbcinema_vn}]]</code> / <code>[[#{page.auth_login.teen_123}]]</code></div>
         </div>
     </div>
 </main>

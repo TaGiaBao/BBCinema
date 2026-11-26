@@ -1,6 +1,3 @@
-// Camera QR scanner for the staff check-in page. The QR on each ticket holds the 8-character
-// booking code; a successful scan opens /staff/checkin?code=... which shows the ticket and the
-// confirm button. The camera turns itself back on after the page reloads, until staff turn it off.
 (function () {
   'use strict';
 
@@ -16,7 +13,6 @@
   const currentCode = root.dataset.currentCode || '';
   const STATE_KEY = 'bbScannerOn';
   const CAMERA_KEY = 'bbScannerCamera';
-  // Booking codes use A-Z without I, L, O and digits 2-9 (see CodeGenerator).
   const CODE_PATTERN = /[A-HJKMNP-Z2-9]{8}/;
 
   const lib = window.__Html5QrcodeLibrary__;
@@ -35,7 +31,7 @@
       } else {
         sessionStorage.setItem(key, value);
       }
-    } catch (e) { /* storage blocked: the scanner simply won't resume by itself */ }
+    } catch (e) { }
   }
 
   function recall(key) {
@@ -46,7 +42,6 @@
     }
   }
 
-  /** Extracts the booking code from the scanned text (a bare code or a link that ends with it). */
   function extractCode(text) {
     const upper = String(text || '').trim().toUpperCase();
     if (/^[A-Z0-9]{8}$/.test(upper)) {
@@ -67,7 +62,6 @@
       return;
     }
     if (code === currentCode) {
-      // The ticket on screen is still in front of the camera; wait for the next one.
       setStatus('Đang hiển thị vé ' + code + '. Đưa vé tiếp theo vào camera.');
       return;
     }
@@ -103,7 +97,7 @@
         camSelect.value = saved;
       }
       camSelect.classList.remove('d-none');
-    } catch (e) { /* camera list is optional */ }
+    } catch (e) { }
   }
 
   async function start() {
@@ -146,7 +140,7 @@
       try {
         await scanner.stop();
         scanner.clear();
-      } catch (e) { /* already stopped */ }
+      } catch (e) { }
       scanner = null;
     }
     showRunning(false);

@@ -12,7 +12,6 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
 
-/** Works out a member's tier from what they spent recently, and the discount that tier gives. */
 @Service
 @RequiredArgsConstructor
 public class MembershipService {
@@ -21,7 +20,6 @@ public class MembershipService {
     private final AppProperties properties;
     private final Clock clock;
 
-    /** Where a member stands: tier, spending in the period, and what is needed for the next tier. */
     public record Status(MemberTier tier, BigDecimal spent, int discountPercent, MemberTier next, BigDecimal toNext) {
     }
 
@@ -48,7 +46,6 @@ public class MembershipService {
         return percent(tier, properties.membershipOrDefault());
     }
 
-    /** Tier discount on an amount, rounded down to whole đồng. */
     public BigDecimal discountOn(MemberTier tier, BigDecimal amount) {
         int percent = discountPercent(tier);
         return amount.multiply(BigDecimal.valueOf(percent)).divide(BigDecimal.valueOf(100), 0, RoundingMode.DOWN);

@@ -19,10 +19,6 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Optional;
 
-/**
- * Reads the JWT from the "Authorization: Bearer ..." header (REST clients) or from the HttpOnly
- * cookie set at login (browser pages), and logs the user in for this request.
- */
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {

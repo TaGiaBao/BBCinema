@@ -10,10 +10,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A goods-received note for one cinema's snack bar, entered by the counter manager. Stock only goes up once the
- * general manager approves it.
- */
 @Entity
 @Table(name = "stock_requests")
 @Getter

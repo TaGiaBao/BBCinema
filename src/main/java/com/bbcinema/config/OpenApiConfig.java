@@ -9,7 +9,6 @@ import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Swagger UI at /swagger-ui.html. Log in with /api/auth/login, then press "Authorize" and paste the token. */
 @Configuration
 public class OpenApiConfig {
 

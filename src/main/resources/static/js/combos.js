@@ -1,4 +1,3 @@
-// Plus/minus buttons for snack combos and the live order total.
 (function () {
   'use strict';
   const form = document.getElementById('comboForm');

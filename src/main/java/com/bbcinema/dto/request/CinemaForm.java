@@ -24,7 +24,6 @@ public class CinemaForm {
 
     private boolean active = true;
 
-    /** Decimal degrees, e.g. 21.0365 (Hà Nội). Both or neither must be given. */
     @DecimalMin(value = "-90", message = "Vĩ độ từ -90 đến 90")
     @DecimalMax(value = "90", message = "Vĩ độ từ -90 đến 90")
     private Double latitude;

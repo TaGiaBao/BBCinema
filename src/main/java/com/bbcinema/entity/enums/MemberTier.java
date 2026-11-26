@@ -1,6 +1,5 @@
 package com.bbcinema.entity.enums;
 
-/** Membership level, earned by spending (see app.membership in application.yml). */
 public enum MemberTier {
     STANDARD("Thành viên"),
     SILVER("Bạc"),

@@ -13,7 +13,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Locale;
 
-/** Print log of paper tickets: counts each time staff print a ticket at the cinema. */
 @Service
 @RequiredArgsConstructor
 public class TicketPrintService {
@@ -21,15 +20,9 @@ public class TicketPrintService {
     private final BookingRepository bookingRepository;
     private final Clock clock;
 
-    /** The print log of a booking after a print. */
     public record PrintLog(int printCount, LocalDateTime lastPrintedAt) {
     }
 
-    /**
-     * Records one print of the paper ticket of a paid booking. Unpaid, cancelled (refunded) and expired
-     * bookings have no valid ticket, so they cannot be printed. The count goes up in one atomic UPDATE that does
-     * not touch the booking's version, so it never makes a concurrent check-in or refund fail.
-     */
     @Transactional
     public PrintLog recordPrint(String code) {
         String normalized = code == null ? "" : code.trim().toUpperCase(Locale.ROOT);

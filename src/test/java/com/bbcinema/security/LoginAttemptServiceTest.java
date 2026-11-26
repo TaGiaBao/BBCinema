@@ -27,7 +27,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LoginAttemptServiceTest {
 
-    /** A clock the test moves by hand, so lock expiry needs no sleeping. */
     static final class MovableClock extends Clock {
         private volatile Instant now = Instant.parse("2026-11-20T03:00:00Z");
 
@@ -42,7 +41,6 @@ class LoginAttemptServiceTest {
 
     private final MovableClock clock = new MovableClock();
 
-    /** Accounts as the database would find them: "admin@test.vn" also under its accented variant (MySQL collation). */
     private static final Function<String, Optional<Long>> ACCOUNTS = email -> switch (email.toLowerCase()) {
         case "admin@test.vn", "ádmin@test.vn" -> Optional.of(1L);
         default -> Optional.empty();
@@ -57,7 +55,6 @@ class LoginAttemptServiceTest {
         return service(5, 20, 10_000);
     }
 
-    /** One wrong password; returns true if it was even allowed to be checked. */
     private static boolean fail(LoginAttemptService s, String email, String ip) {
         try (LoginAttemptService.Attempt attempt = s.begin(email, ip)) {
             attempt.failed();
@@ -91,7 +88,6 @@ class LoginAttemptServiceTest {
     @Test
     void variantsOfAnExistingAccountShareOneCounter() {
         LoginAttemptService s = defaults();
-        // The database finds the same account for both spellings, so they count together.
         fail(s, "admin@test.vn", "1.1.1.1");
         fail(s, "ádmin@test.vn", "1.1.1.1");
         fail(s, "ADMIN@test.vn", "1.1.1.1");
@@ -99,7 +95,6 @@ class LoginAttemptServiceTest {
         fail(s, "admin@test.vn", "1.1.1.1");
         assertThat(s.isBlocked("admin@test.vn", "2.2.2.2")).isTrue();
         assertThat(s.isBlocked("ádmin@test.vn", "2.2.2.2")).isTrue();
-        // A right password through either spelling resets the same counter.
         LoginAttemptService t = defaults();
         for (int i = 0; i < 4; i++) {
             fail(t, "ádmin@test.vn", "1.1.1.1");
@@ -156,7 +151,6 @@ class LoginAttemptServiceTest {
         assertThat(s.isBlocked("a@test.vn", "2.2.2.2")).isTrue();
         clock.advance(Duration.ofMinutes(1));
         assertThat(s.isBlocked("a@test.vn", "2.2.2.2")).isFalse();
-        // Counting starts again from zero after the block.
         fail(s, "a@test.vn", "1.1.1.1");
         assertThat(s.isBlocked("a@test.vn", "2.2.2.2")).isFalse();
     }
@@ -182,7 +176,6 @@ class LoginAttemptServiceTest {
         fail(s, "user19@test.vn", "9.9.9.9");
         assertThat(s.isBlocked("fresh@test.vn", "9.9.9.9")).isTrue();
         assertThat(s.isBlocked("fresh@test.vn", "8.8.8.8")).isFalse();
-        // A correct login does not clear the address (it is not even allowed).
         assertThat(succeed(s, "fresh@test.vn", "9.9.9.9")).isFalse();
         assertThat(s.isBlocked("fresh@test.vn", "9.9.9.9")).isTrue();
         clock.advance(Duration.ofMinutes(15));
@@ -194,7 +187,6 @@ class LoginAttemptServiceTest {
         LoginAttemptService s = service(5, 1, 100);
         fail(s, "a@test.vn", "9.9.9.9");
         assertThatThrownBy(() -> s.begin("b@test.vn", "9.9.9.9")).isInstanceOf(LoginBlockedException.class);
-        // The refused attempt did not keep a reservation on b@test.vn.
         for (int i = 0; i < 4; i++) {
             fail(s, "b@test.vn", "7.7.7." + i);
         }
@@ -204,7 +196,7 @@ class LoginAttemptServiceTest {
     @Test
     void closingWithoutAnOutcomeReleasesTheReservation() {
         LoginAttemptService s = service(1, 100, 100);
-        s.begin("a@test.vn", "1.1.1.1").close(); // e.g. the database failed during the check
+        s.begin("a@test.vn", "1.1.1.1").close();
         assertThat(s.isBlocked("a@test.vn", "1.1.1.1")).isFalse();
         assertThat(s.trackedKeys()).isZero();
         assertThat(fail(s, "a@test.vn", "1.1.1.1")).isTrue();
@@ -218,13 +210,11 @@ class LoginAttemptServiceTest {
         for (int i = 0; i < 3; i++) {
             assertThatThrownBy(() -> s.begin(huge, "5.5.5.5")).isInstanceOf(BadCredentialsException.class);
         }
-        assertThat(s.trackedKeys()).isEqualTo(1); // only the address
+        assertThat(s.trackedKeys()).isEqualTo(1);
         assertThat(s.isBlocked("someone@test.vn", "5.5.5.5")).isTrue();
         assertThatThrownBy(() -> s.begin(huge, "5.5.5.5")).isInstanceOf(LoginBlockedException.class);
-        // Exactly 254 characters is still a normal email.
         String longest = "b".repeat(254 - "@test.vn".length()) + "@test.vn";
         assertThat(fail(s, longest, "6.6.6.6")).isTrue();
-        // Something that only becomes too long after normalization (one character expands to 18) is refused too.
         String expands = "ﷺ".repeat(20) + "@test.vn";
         assertThatThrownBy(() -> s.begin(expands, "6.6.6.7")).isInstanceOf(BadCredentialsException.class);
     }
@@ -250,8 +240,7 @@ class LoginAttemptServiceTest {
             fail(s, "newer" + i + "@test.vn", null);
         }
         clock.advance(Duration.ofSeconds(1));
-        fail(s, "newest@test.vn", null); // full: the oldest goes first
-        // old@test.vn was forgotten; the others keep their failure.
+        fail(s, "newest@test.vn", null);
         for (int i = 0; i < 4; i++) {
             fail(s, "old@test.vn", null);
         }
@@ -266,9 +255,8 @@ class LoginAttemptServiceTest {
     void whenEverythingIsBlockedNewKeysAreNotTrackedButStillCountOnTheAddress() {
         LoginAttemptService s = service(1, 3, 3);
         for (int i = 0; i < 3; i++) {
-            fail(s, "locked" + i + "@test.vn", "10.0.0." + i); // three blocked accounts, map full
+            fail(s, "locked" + i + "@test.vn", "10.0.0." + i);
         }
-        // A new email cannot be tracked (no lock is ever dropped), but its address is.
         assertThat(fail(s, "fresh@test.vn", "10.0.9.9")).isTrue();
         for (int i = 0; i < 3; i++) {
             assertThat(s.isBlocked("locked" + i + "@test.vn", "1.2.3.4")).isTrue();
@@ -293,8 +281,6 @@ class LoginAttemptServiceTest {
         s.purgeExpired();
         assertThat(s.trackedKeys()).isZero();
     }
-
-    // ---------- concurrency
 
     @Test
     void parallelWrongPasswordsGetNoMoreGuessesThanTheLimit() throws Exception {
@@ -322,7 +308,6 @@ class LoginAttemptServiceTest {
                     allAsked.countDown();
                     try {
                         passwordChecks.incrementAndGet();
-                        // The slow BCrypt check: every request is in flight at the same time.
                         allAsked.await(10, TimeUnit.SECONDS);
                         attempt.failed();
                     } finally {
@@ -367,7 +352,7 @@ class LoginAttemptServiceTest {
                         try {
                             attempt = s.begin("victim@test.vn", ip);
                         } catch (LoginBlockedException e) {
-                            allAsked.countDown(); // refused before the check
+                            allAsked.countDown();
                             return null;
                         }
                         allAsked.countDown();
@@ -390,13 +375,10 @@ class LoginAttemptServiceTest {
             } finally {
                 pool.shutdownNow();
             }
-            // 3 earlier failures leave 2 checks, whichever requests win them.
             assertThat(passwordChecks.get()).isLessThanOrEqualTo(2);
             if (Boolean.TRUE.equals(logins.get("right"))) {
-                // The right password got one of the two checks; at most one wrong guess ran beside it: no block.
                 assertThat(s.isBlocked("victim@test.vn", "1.2.3.4")).isFalse();
             } else {
-                // Two wrong guesses took both checks and reached the limit; the right one was refused.
                 assertThat(logins).doesNotContainKey("right");
                 assertThat(s.isBlocked("victim@test.vn", "1.2.3.4")).isTrue();
             }

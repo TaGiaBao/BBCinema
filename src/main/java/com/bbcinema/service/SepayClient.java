@@ -13,7 +13,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Reads the money received by the cinema's bank account from the SePay API (v2, list transactions). */
 @Component
 @RequiredArgsConstructor
 public class SepayClient {
@@ -30,7 +29,6 @@ public class SepayClient {
     record Page(List<Transaction> transactions, boolean hasMore) {
     }
 
-    /** Money received since the given time, oldest first (up to 5 pages of 100). */
     public List<Transaction> incomingSince(LocalDateTime since) {
         List<Transaction> all = new ArrayList<>();
         for (int page = 1; page <= 5; page++) {
@@ -49,7 +47,6 @@ public class SepayClient {
         return all;
     }
 
-    /** Parses a v2 answer: {"status":"success","data":[...],"meta":{"pagination":{"has_more":false}}}. */
     Page parse(String json) {
         try {
             JsonNode root = objectMapper.readTree(json);

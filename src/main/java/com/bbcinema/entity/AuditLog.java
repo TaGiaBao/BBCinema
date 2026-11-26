@@ -8,10 +8,6 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/**
- * One action taken in the internal area: who (e-mail and role at that moment), what, on which record, whether it
- * worked, from which address. The actor is kept as text, so the row still reads right after the account changes.
- */
 @Entity
 @Table(name = "audit_logs", indexes = {
         @Index(name = "idx_audit_logs_created_at", columnList = "created_at"),

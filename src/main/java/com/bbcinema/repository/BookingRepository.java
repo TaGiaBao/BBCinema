@@ -25,11 +25,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     boolean existsByCode(String code);
 
-    /**
-     * Counts one print of a paid booking in a single atomic UPDATE: concurrent prints are all counted, and the
-     * booking's @Version is left alone, so a check-in or refund running at the same time does not fail.
-     * Returns the number of rows changed (0 when the code is unknown or the booking is not paid).
-     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update Booking b set b.printCount = b.printCount + 1, b.lastPrintedAt = :now
@@ -37,7 +32,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     int incrementPrintCount(String code, BookingStatus status, LocalDateTime now);
 
-    /** The print log read straight from the database (not from the persistence context). */
     @Query("select b.printCount as printCount, b.lastPrintedAt as lastPrintedAt from Booking b where b.code = :code")
     Optional<PrintLog> findPrintLogByCode(String code);
 
@@ -92,7 +86,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     long countPaid(LocalDateTime from, LocalDateTime to);
 
-    /** Paid bookings in a time range, used to build daily and per-movie revenue reports. */
     @Query("""
             select b from Booking b join fetch b.showtime s join fetch s.movie
             where b.status = com.bbcinema.entity.enums.BookingStatus.PAID
@@ -100,7 +93,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     List<Booking> findPaidBetween(LocalDateTime from, LocalDateTime to);
 
-    /** Bookings paid in a time range and still paid, with cinema, room and movie, for the revenue export. */
     @Query("""
             select b from Booking b
             join fetch b.showtime s join fetch s.movie join fetch s.room r join fetch r.cinema
@@ -110,10 +102,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     List<Booking> findPaidWithDetailsBetween(LocalDateTime from, LocalDateTime to);
 
-    /**
-     * Paid bookings refunded in a time range, whenever they were paid (a refund cancels the booking and keeps its
-     * payment time), with cinema, room and movie, for the revenue export.
-     */
     @Query("""
             select b from Booking b
             join fetch b.showtime s join fetch s.movie join fetch s.room r join fetch r.cinema
@@ -123,7 +111,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     List<Booking> findRefundedBetween(LocalDateTime from, LocalDateTime to);
 
-    /** Paid bookings of this member for showtimes of the movie that have already started. */
     @Query("""
             select count(b) from Booking b
             where b.user.id = :userId and b.showtime.movie.id = :movieId
@@ -131,13 +118,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     long countWatched(Long userId, Long movieId, java.time.LocalDateTime now);
 
-    /** Total paid by the member for bookings paid since the given time (used for membership tiers). */
     @Query("""
             select sum(b.totalAmount) from Booking b
             where b.user.id = :userId and b.status = com.bbcinema.entity.enums.BookingStatus.PAID and b.paidAt >= :since
             """)
     java.math.BigDecimal sumPaidByUserSince(Long userId, java.time.LocalDateTime since);
 
-    /** Counter bookings of a till shift in a given state (e.g. bank transfers still waiting). */
     long countByShiftIdAndStatus(Long shiftId, BookingStatus status);
 }

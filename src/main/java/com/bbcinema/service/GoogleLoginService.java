@@ -14,11 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-/**
- * Signs a member in with the Google account Google vouched for. The e-mail must be verified by Google.
- * A new address becomes a new member (with a random password they can reset later); an existing
- * member signs in to their own account. Staff and admin accounts must use the internal login page.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -34,7 +29,6 @@ public class GoogleLoginService {
     private final UserService userService;
     private final CustomUserDetailsService userDetailsService;
 
-    /** Thrown with one of the codes above; the login page turns the code into a message. */
     public static class GoogleLoginException extends BusinessException {
         private final String code;
 
@@ -69,7 +63,6 @@ public class GoogleLoginService {
             throw new GoogleLoginException(LOCKED, "Tài khoản của bạn đã bị khoá");
         }
         if (!user.isEmailVerified()) {
-            // Google has just proved the member owns this address.
             user.setEmailVerifiedAt(java.time.LocalDateTime.now());
             userRepository.save(user);
         }

@@ -15,7 +15,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
-/** "Lịch chiếu theo rạp": every movie playing in the chosen cinema on one day. */
 @Controller
 @RequiredArgsConstructor
 public class ScheduleController {

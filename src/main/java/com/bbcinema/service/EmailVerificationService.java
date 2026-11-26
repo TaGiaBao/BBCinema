@@ -18,11 +18,6 @@ import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Optional;
 
-/**
- * Confirms that a new member owns the e-mail address they signed up with, since tickets are sent there.
- * A one-time link is mailed; only a SHA-256 hash of its token is stored and it expires after
- * {@link #LINK_LIFETIME}. Asking for a new link never reveals whether an address has an account.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -36,13 +31,11 @@ public class EmailVerificationService {
     private final AppProperties properties;
     private final Clock clock;
 
-    /** Mails a fresh confirmation link to a member who has not confirmed yet. */
     @Transactional
     public void sendLink(Long userId) {
         userRepository.findById(userId).filter(u -> !u.isEmailVerified()).ifPresent(this::issueLink);
     }
 
-    /** "Gửi lại email xác nhận": same answer whatever the address, so accounts cannot be probed. */
     @Transactional
     public void resend(String email) {
         if (email == null || email.isBlank()) {
@@ -53,7 +46,6 @@ public class EmailVerificationService {
                 .ifPresentOrElse(this::issueLink, () -> log.info("Confirmation link asked for an unknown or confirmed address"));
     }
 
-    /** Opens the link: the address is confirmed and the link stops working. Returns the member's address. */
     @Transactional
     public String verify(String token) {
         User user = findByToken(token).orElseThrow(() -> new BusinessException(
@@ -63,7 +55,6 @@ public class EmailVerificationService {
         return user.getEmail();
     }
 
-    /** Also used when the address is proved another way (Google sign-in, a password reset link). */
     public void markVerified(User user) {
         if (!user.isEmailVerified()) {
             user.setEmailVerifiedAt(LocalDateTime.now(clock));

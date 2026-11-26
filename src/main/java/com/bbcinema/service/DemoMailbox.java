@@ -13,11 +13,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * For demos on a laptop with no mail account: keeps the last {@value #CAPACITY} e-mails the app sends, so they
- * can be shown at /demo/mailbox. Off unless app.demo-mailbox is true (profile h2); production refuses to start
- * with it on, because it shows password reset links to anyone.
- */
 @Component
 public class DemoMailbox {
 
@@ -40,10 +35,6 @@ public class DemoMailbox {
         return enabled;
     }
 
-    /**
-     * Keeps a copy. Inline pictures (cid:name) are turned into data URLs, since a browser page cannot read
-     * the attachments of a mail.
-     */
     public void keep(String to, String subject, String html, Map<String, byte[]> inlinePngs) {
         if (!enabled) {
             return;
@@ -61,7 +52,6 @@ public class DemoMailbox {
         }
     }
 
-    /** Newest first. */
     public List<DemoMail> all() {
         synchronized (mails) {
             return List.copyOf(mails);

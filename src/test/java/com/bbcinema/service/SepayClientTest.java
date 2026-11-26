@@ -39,7 +39,7 @@ class SepayClientTest {
         assertThat(BankTransferService.bookingCodeIn("BBC JF5XSY24")).contains("JF5XSY24");
         assertThat(BankTransferService.bookingCodeIn("bbcjf5xsy24 chuyen tien")).contains("JF5XSY24");
         assertThat(BankTransferService.bookingCodeIn("IBFT BBC  JF5XSY24-GD 123")).contains("JF5XSY24");
-        assertThat(BankTransferService.bookingCodeIn("BBC JF5XSY245")).isEmpty(); // 9 characters: not a code
+        assertThat(BankTransferService.bookingCodeIn("BBC JF5XSY245")).isEmpty();
         assertThat(BankTransferService.bookingCodeIn("tien nha thang 11")).isEmpty();
         assertThat(BankTransferService.bookingCodeIn(null)).isEmpty();
     }

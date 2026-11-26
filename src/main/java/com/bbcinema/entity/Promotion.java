@@ -28,7 +28,6 @@ public class Promotion {
     @Column(name = "discount_percent", nullable = false)
     private int discountPercent;
 
-    /** Upper bound of the discount in VND; null means no cap. */
     @Column(name = "max_discount", precision = 12, scale = 0)
     private BigDecimal maxDiscount;
 
@@ -41,7 +40,6 @@ public class Promotion {
     @Column(name = "valid_to", nullable = false)
     private LocalDate validTo;
 
-    /** Total number of uses allowed; null means unlimited. */
     @Column(name = "usage_limit")
     private Integer usageLimit;
 
@@ -51,14 +49,9 @@ public class Promotion {
     @Column(nullable = false)
     private boolean active = true;
 
-    /** Fixed discount in VND; when set it is used instead of {@link #discountPercent}. Null for percent codes. */
     @Column(name = "discount_amount", precision = 12, scale = 0)
     private BigDecimal discountAmount;
 
-    /**
-     * The only member account allowed to use this code (personal codes such as the birthday gift); null for codes
-     * anyone can use.
-     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
@@ -67,7 +60,6 @@ public class Promotion {
         return owner != null;
     }
 
-    /** True when every allowed use is taken (always false for unlimited codes). */
     public boolean isUsedUp() {
         return usageLimit != null && usedCount >= usageLimit;
     }

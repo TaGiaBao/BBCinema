@@ -108,8 +108,6 @@ public class AdminShowtimeController {
         return movies;
     }
 
-    // ---------- automatic schedule
-
     @GetMapping("/auto")
     public String autoPage(Model model) {
         LocalDate tomorrow = LocalDate.now(clock).plusDays(1);
@@ -122,7 +120,6 @@ public class AdminShowtimeController {
                 java.time.LocalTime.of(18, 0), java.time.LocalTime.of(22, 0), nowShowing), null);
     }
 
-    /** Works out a proposal and shows it; nothing is saved yet. */
     @PostMapping("/auto")
     public String autoPreview(@ModelAttribute AutoScheduleForm form, @RequestParam Map<String, String> params, Model model) {
         AutoScheduleService.Request request = form.toRequest(params);
@@ -165,7 +162,6 @@ public class AdminShowtimeController {
         return "admin/showtimes/auto";
     }
 
-    /** Form fields of the automatic schedule page. */
     @lombok.Data
     public static class AutoScheduleForm {
         private Long cinemaId;
@@ -184,7 +180,6 @@ public class AdminShowtimeController {
         private List<Long> movieIds = new java.util.ArrayList<>();
         private Integer trailerMinutes;
 
-        /** Tiers the admin chose come as tier_{movieId} = 1..3; "auto" or anything else lets the system decide. */
         AutoScheduleService.Request toRequest(Map<String, String> params) {
             Map<Long, Integer> tiers = new java.util.HashMap<>();
             params.forEach((key, value) -> {
@@ -192,7 +187,6 @@ public class AdminShowtimeController {
                     try {
                         tiers.put(Long.parseLong(key.substring(5)), Integer.parseInt(value));
                     } catch (NumberFormatException ignored) {
-                        // not a movie id
                     }
                 }
             });

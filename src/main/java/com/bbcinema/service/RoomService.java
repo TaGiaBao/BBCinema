@@ -55,11 +55,6 @@ public class RoomService {
         return seatRepository.findByRoomIdOrderByRowLabelAscNumberAsc(roomId);
     }
 
-    /**
-     * Creates a room and generates its seats: rows A, B, C... with {@code seatsPerRow} seats each.
-     * Rows listed in vipRows become VIP and rows in coupleRows become couple seats. Every seat gets
-     * its grid position; the admin can then rearrange the room freely with the layout editor.
-     */
     @Transactional
     public Room create(RoomForm form) {
         Cinema cinema = cinemaService.getById(form.getCinemaId());
@@ -81,8 +76,6 @@ public class RoomService {
             String row = rows.get(y);
             SeatType type = vipRows.contains(row) ? SeatType.VIP
                     : coupleRows.contains(row) ? SeatType.COUPLE : SeatType.STANDARD;
-            // A couple seat is as wide as two normal seats, so a couple row holds half as many,
-            // centred under the other rows.
             int width = type == SeatType.COUPLE ? 2 : 1;
             int seatsInRow = type == SeatType.COUPLE ? Math.max(1, form.getSeatsPerRow() / 2) : form.getSeatsPerRow();
             int offset = Math.max(0, (form.getSeatsPerRow() - seatsInRow * width) / 2);
@@ -106,13 +99,9 @@ public class RoomService {
         room.setActive(active);
     }
 
-    // ------------------------------------------------------------------ layout editor
-
-    /** One seat as the layout editor sends it. {@code id} is null for a seat the admin added. */
     public record LayoutSeat(Long id, String row, int number, SeatType type, boolean active, int x, int y) {
     }
 
-    /** What the editor needs to know about a room: its seats and which of them it must protect. */
     public record LayoutView(List<LayoutSeat> seats, Set<Long> usedSeatIds, Set<Long> lockedSeatIds) {
     }
 
@@ -127,17 +116,6 @@ public class RoomService {
                 showtimeSeatRepository.findSeatIdsTakenInRoom(roomId, LocalDateTime.now(clock)));
     }
 
-    /**
-     * Replaces the seat layout of a room with what the editor sent: seats are moved, added, renamed,
-     * retyped or removed in one go.
-     * <ul>
-     *   <li>Seats may not overlap (a couple seat takes two cells) and names must be unique.</li>
-     *   <li>A seat that has been in any showtime cannot be removed, because tickets point to it;
-     *       turn it into an aisle (inactive) instead.</li>
-     *   <li>A seat that is held or sold for a showtime that has not ended keeps its name.</li>
-     * </ul>
-     * Like other seat changes, types and active flags apply to showtimes created afterwards.
-     */
     @Transactional
     public Room saveLayout(Long roomId, List<LayoutSeat> items) {
         Room room = getById(roomId);
@@ -162,8 +140,6 @@ public class RoomService {
             }
         }
 
-        // Remove deleted seats, then park the renamed ones on temporary numbers so that swapping two
-        // names never hits UNIQUE(room_id, row_label, number) half-way through the update.
         existing.values().stream().filter(s -> !kept.contains(s.getId())).forEach(s -> {
             room.getSeats().remove(s);
             seatRepository.delete(s);

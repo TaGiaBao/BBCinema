@@ -13,7 +13,6 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** With a Google client id configured, the button appears and leads to Google's consent page. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

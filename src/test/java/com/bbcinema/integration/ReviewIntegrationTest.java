@@ -25,7 +25,6 @@ class ReviewIntegrationTest extends IntegrationTestBase {
     @Autowired ReviewRepository reviewRepository;
     @Autowired com.bbcinema.repository.ShowtimeRepository showtimeRepository;
 
-    /** A member with a paid ticket for a showtime that started an hour ago. */
     private User viewerOf(Showtime started) {
         User member = member(25);
         Booking b = bookingService.holdSeats(member.getId(), started.getId(), freeSeats(started.getId(), 1));
@@ -34,7 +33,6 @@ class ReviewIntegrationTest extends IntegrationTestBase {
     }
 
     private Showtime startedShowtime() {
-        // Created in the future (booking rules), then moved back so it has "already started".
         Showtime st = showtime(AgeRating.P, LocalDateTime.now().plusDays(1).withSecond(0).withNano(0));
         return st;
     }
@@ -44,7 +42,6 @@ class ReviewIntegrationTest extends IntegrationTestBase {
         Showtime st = startedShowtime();
         User watcher = viewerOf(st);
         User other = member(30);
-        // The showtime has now started.
         st.setStartTime(LocalDateTime.now().minusHours(1));
         st.setEndTime(LocalDateTime.now().plusHours(1));
         showtimeRepositoryFlush(st);
@@ -60,7 +57,6 @@ class ReviewIntegrationTest extends IntegrationTestBase {
         mvc.perform(post("/movies/" + slug + "/reviews").with(csrf()).cookie(authCookie(watcher))
                         .param("rating", "4").param("comment", "Hay lắm"))
                 .andExpect(flash().attribute("success", containsString("Cảm ơn")));
-        // Rating again updates the same review.
         mvc.perform(post("/movies/" + slug + "/reviews").with(csrf()).cookie(authCookie(watcher))
                         .param("rating", "2").param("comment", "Xem lại thấy chán"))
                 .andExpect(flash().attribute("success", containsString("Cảm ơn")));

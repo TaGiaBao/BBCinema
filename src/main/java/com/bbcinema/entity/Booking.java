@@ -28,11 +28,9 @@ public class Booking {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Short public code printed on the ticket and encoded in the QR code. */
     @Column(nullable = false, unique = true, length = 12)
     private String code;
 
-    /** Member who booked online. Empty for walk-in counter sales. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
@@ -62,7 +60,6 @@ public class Booking {
     @JoinColumn(name = "sold_by_id")
     private User soldBy;
 
-    /** Counter sales: the till shift the ticket was sold in. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shift_id")
     private CounterShift shift;
@@ -77,7 +74,6 @@ public class Booking {
     @Column(name = "combo_amount", nullable = false, precision = 12, scale = 0)
     private BigDecimal comboAmount = BigDecimal.ZERO;
 
-    /** Membership tier of the member when the order was made, and the discount it gave. */
     @Enumerated(EnumType.STRING)
     @Column(name = "member_tier", length = 10)
     private com.bbcinema.entity.enums.MemberTier memberTier;
@@ -85,7 +81,6 @@ public class Booking {
     @Column(name = "tier_discount", nullable = false, precision = 12, scale = 0)
     private BigDecimal tierDiscount = BigDecimal.ZERO;
 
-    /** Counter sales: what the audience tickets (HSSV, children, seniors) took off the seat prices. */
     @org.hibernate.annotations.ColumnDefault("0")
     @Column(name = "audience_discount", nullable = false, precision = 12, scale = 0)
     private BigDecimal audienceDiscount = BigDecimal.ZERO;
@@ -105,7 +100,6 @@ public class Booking {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    /** Deadline for paying a PENDING booking; after it the seats are released. */
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
 
@@ -118,11 +112,6 @@ public class Booking {
     @Column(name = "checked_in_at")
     private LocalDateTime checkedInAt;
 
-    /**
-     * How many times staff printed a paper ticket for this booking at the cinema. Written only by
-     * {@code BookingRepository.incrementPrintCount} (updatable = false), so saving a booking loaded before a print
-     * (check-in, refund...) never writes an old count back.
-     */
     @org.hibernate.annotations.ColumnDefault("0")
     @Column(name = "print_count", nullable = false, updatable = false)
     private int printCount = 0;
@@ -155,7 +144,6 @@ public class Booking {
                 .collect(Collectors.joining(", "));
     }
 
-    /** Seats in label order, for the per-seat lines of the counter ticket. */
     public List<ShowtimeSeat> getSortedSeats() {
         return seats.stream()
                 .sorted(Comparator.comparing((ShowtimeSeat ss) -> ss.getSeat().getRowLabel())
@@ -163,12 +151,10 @@ public class Booking {
                 .toList();
     }
 
-    /** Whether any seat was sold as an audience ticket. */
     public boolean hasAudienceTickets() {
         return seats.stream().anyMatch(ss -> ss.getAudienceType() != null && ss.getAudienceType().isDiscounted());
     }
 
-    /** Hold deadline as epoch milliseconds, so the browser countdown does not depend on its own time zone. */
     public Long getExpiresAtEpochMillis() {
         return expiresAt == null ? null : expiresAt.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
     }
@@ -181,7 +167,6 @@ public class Booking {
         return status == BookingStatus.PAID;
     }
 
-    /** Name shown on the ticket: member name for online bookings, typed name for counter sales. */
     public String getDisplayName() {
         if (user != null) {
             return user.getFullName();

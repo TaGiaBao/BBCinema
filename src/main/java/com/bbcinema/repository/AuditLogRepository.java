@@ -12,7 +12,6 @@ import java.util.Collection;
 
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
-    /** Newest first. {@code from}, {@code to} and {@code outcomes} are always given; the others may be null. */
     @Query("""
             select a from AuditLog a
             where a.createdAt >= :from and a.createdAt < :to

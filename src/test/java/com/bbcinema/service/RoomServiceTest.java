@@ -120,7 +120,6 @@ class RoomServiceTest {
         assertThat(a1.getGridX()).isZero();
         assertThat(a1.getGridY()).isZero();
         assertThat(a5.getGridX()).isEqualTo(4);
-        // Row C: 2 couple seats (4 columns) centred under 5 columns -> start at column 0.
         assertThat(room.getSeats()).filteredOn(s -> s.getRowLabel().equals("C"))
                 .extracting(Seat::getGridX).containsExactly(0, 2);
         assertThat(room.getSeats()).filteredOn(s -> s.getRowLabel().equals("C")).allMatch(s -> s.getGridY() == 2);
@@ -142,8 +141,8 @@ class RoomServiceTest {
     void layoutAcceptsSeatsAnywhereWithoutOverlap() {
         RoomService.validateLayout(List.of(
                 at(1L, "A", 1, SeatType.STANDARD, 0, 0),
-                at(2L, "A", 2, SeatType.STANDARD, 3, 0),      // an aisle between A1 and A2
-                at(null, "K", 1, SeatType.COUPLE, 5, 7),      // a new couple seat far back
+                at(2L, "A", 2, SeatType.STANDARD, 3, 0),
+                at(null, "K", 1, SeatType.COUPLE, 5, 7),
                 at(null, "k", 2, SeatType.VIP, 7, 7)), Set.of(1L, 2L));
     }
 

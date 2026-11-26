@@ -17,16 +17,11 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Paying by bank transfer: the VietQR code shown to the customer, and matching the money that arrives
- * (from SePay, from staff, or from the demo button) to the booking named in the transfer message.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class BankTransferService {
 
-    /** Transfer message: "BBC" and the booking code. Banks may drop the space, so it is optional. */
     static final Pattern MESSAGE = Pattern.compile("BBC\\s*([A-HJ-NP-Z2-9]{8})(?![A-Z0-9])");
 
     private final BankQrProperties properties;
@@ -34,7 +29,6 @@ public class BankTransferService {
     private final QrCodeService qrCodeService;
     private final PaymentRepository paymentRepository;
 
-    /** What the payment page shows next to the QR code. */
     public record TransferInfo(String bankCode, String accountNo, String accountName, BigDecimal amount, String message) {
     }
 
@@ -60,7 +54,6 @@ public class BankTransferService {
                 booking.getTotalAmount(), messageFor(booking.getCode()));
     }
 
-    /** PNG of the VietQR code for this booking: account, amount and message are filled in for the customer. */
     public byte[] qrPng(Booking booking) {
         requireAvailable();
         String payload = VietQr.payload(properties.resolvedBin(), properties.accountNo().trim(),
@@ -68,7 +61,6 @@ public class BankTransferService {
         return qrCodeService.png(payload, 320);
     }
 
-    /** The booking code named in a transfer message, if any. */
     public static Optional<String> bookingCodeIn(String transferMessage) {
         if (transferMessage == null) {
             return Optional.empty();
@@ -77,10 +69,6 @@ public class BankTransferService {
         return m.find() ? Optional.of(m.group(1)) : Optional.empty();
     }
 
-    /**
-     * One incoming bank transaction. Returns true when it paid a booking. Transfers for other purposes, for
-     * unknown codes or for too little money are logged and ignored, so one bad transfer never stops the others.
-     */
     public boolean handleIncoming(String transferMessage, BigDecimal amount, String bankReference) {
         Optional<String> code = bookingCodeIn(transferMessage);
         if (code.isEmpty()) {
@@ -94,7 +82,6 @@ public class BankTransferService {
         }
     }
 
-    /** Demo only (app.bank-qr.demo-confirm): plays the bank's part and reports the full amount as received. */
     public Booking demoConfirm(String code) {
         if (!properties.demoConfirm()) {
             throw new BusinessException("Chức năng giả lập ngân hàng chỉ có ở bản demo");
@@ -103,13 +90,11 @@ public class BankTransferService {
         return bookingService.confirmBankTransfer(code, booking.getTotalAmount(), "DEMO-" + code);
     }
 
-    /** Staff saw the money in the cinema's banking app and confirm the transfer by hand. */
     public Booking confirmByStaff(String code, String staffName) {
         Booking booking = bookingService.getByCode(code);
         return bookingService.confirmBankTransfer(code, booking.getTotalAmount(), "Xác nhận bởi " + staffName);
     }
 
-    /** When the oldest transfer still waiting for its money started; null when none is waiting. */
     public LocalDateTime oldestWaiting() {
         return paymentRepository.oldestWaiting(PaymentMethod.BANK_QR);
     }

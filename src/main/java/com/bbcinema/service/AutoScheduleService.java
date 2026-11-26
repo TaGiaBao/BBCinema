@@ -30,36 +30,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Proposes a schedule for one cinema, the way a cinema operations manager builds one.
- * <ol>
- *   <li><b>Turnaround.</b> A show holds its room for trailers + the movie + cleaning, and cleaning grows with the
- *       room: {@code 10 + ceil(seats / 100) * 5} minutes.</li>
- *   <li><b>Movie tiers.</b> Tier 1 = released in the last two weeks, tier 2 = weeks three and four, tier 3 = older.
- *       Well-rated movies move up a tier, poorly rated ones down; the admin can override a tier. Each tier aims at
- *       a share of the day's shows (45 / 35 / 20 %), split between its movies.</li>
- *   <li><b>Dayparts.</b> Morning favours family films and tier 3, the afternoon tiers 1 and 2, prime time tier 1
- *       (largest rooms first), late night horror, thrillers and 18+. 18+ films never start before noon.</li>
- *   <li><b>Prime-time anchor.</b> Each room first gets a show at a fixed prime-time anchor (e.g. 19:00, then 19:15
- *       in the next room); the evening is filled forwards from it and the day backwards, so prime time is never
- *       "missed" by a show that happens to end at 18:50.</li>
- *   <li><b>Staggering.</b> Two rooms never start within 10 minutes of each other (lobby and ticket check), and two
- *       shows of the same movie in different rooms are kept 45 minutes apart.</li>
- * </ol>
- * Start times are rounded to 5 minutes. Existing showtimes are kept (they act as locked slots) and the plan fills
- * around them. The result is only a proposal; {@link #save} creates the showtimes the admin keeps.
- */
 @Service
 @RequiredArgsConstructor
 public class AutoScheduleService {
 
     public static final int MAX_DAYS = 14;
     public static final int DEFAULT_TRAILER_MINUTES = 10;
-    /** Target share of the day's shows for tiers 1, 2 and 3. */
     static final double[] TIER_SHARE = {0.45, 0.35, 0.20};
     static final int STAGGER_MINUTES = 10;
     static final int ANCHOR_STEP_MINUTES = 15;
-    /** How far a start may move to keep the lobby staggered before the clash is accepted (with a penalty). */
     static final int MAX_STAGGER_SHIFT = 30;
     static final int SAME_MOVIE_GAP_MINUTES = 45;
     private static final int ROUND_TO_MINUTES = 5;
@@ -74,10 +53,6 @@ public class AutoScheduleService {
     private final AppProperties properties;
     private final Clock clock;
 
-    /**
-     * What the admin asks for. {@code tiers} maps a movie id to a tier (1-3) chosen by the admin; movies not in
-     * the map get their tier automatically.
-     */
     public record Request(Long cinemaId, LocalDate from, LocalDate to, LocalTime open, LocalTime lastStart,
                           LocalTime goldenFrom, LocalTime goldenTo, List<Long> movieIds,
                           int trailerMinutes, Map<Long, Integer> tiers) {
@@ -93,15 +68,10 @@ public class AutoScheduleService {
         }
     }
 
-    /**
-     * One proposed showtime. {@code end} is when the movie ends; the room is free again at {@code roomFree},
-     * after cleaning.
-     */
     public record Planned(Movie movie, Room room, LocalDateTime start, LocalDateTime end, LocalDateTime roomFree,
                           ScreenFormat format, int tier, double score, boolean golden) {
     }
 
-    /** Per movie totals of a plan, so the admin can see whether the shares came out even. */
     public record MovieShare(Movie movie, int tier, String tiers, int shows, int goldenShows, double percent) {
     }
 
@@ -117,12 +87,10 @@ public class AutoScheduleService {
         if (rooms.isEmpty()) {
             throw new BusinessException("Rạp chưa có phòng chiếu đang hoạt động");
         }
-        // Largest rooms first: they get the earliest prime-time anchor and the strongest movies.
         rooms.sort(Comparator.comparingInt(AutoScheduleService::capacity).reversed().thenComparing(Room::getName));
         List<Planned> plan = new ArrayList<>();
         for (LocalDate day = request.from(); !day.isAfter(request.to()); day = day.plusDays(1)) {
             LocalDate d = day;
-            // A movie is only scheduled from its release date (early screenings are added by hand as specials).
             List<Movie> released = movies.stream()
                     .filter(m -> m.getReleaseDate() == null || !m.getReleaseDate().isAfter(d)).toList();
             if (!released.isEmpty()) {
@@ -133,7 +101,6 @@ public class AutoScheduleService {
         return plan;
     }
 
-    /** Creates the proposed showtimes; ones that now clash with another showtime are skipped. */
     @Transactional
     public int save(Request request) {
         int created = 0;
@@ -142,13 +109,11 @@ public class AutoScheduleService {
                 showtimeService.create(p.movie(), p.room(), p.start(), p.format(), null, false, p.roomFree());
                 created++;
             } catch (BusinessException clash) {
-                // Someone added a showtime in the meantime: keep theirs.
             }
         }
         return created;
     }
 
-    /** How many shows each movie got in the plan, and its share of all proposed shows. */
     public static List<MovieShare> shares(List<Planned> plan) {
         Map<Movie, List<Planned>> byMovie = new LinkedHashMap<>();
         plan.forEach(p -> byMovie.computeIfAbsent(p.movie(), m -> new ArrayList<>()).add(p));
@@ -162,9 +127,6 @@ public class AutoScheduleService {
                 .toList();
     }
 
-    // ------------------------------------------------------------------ formulas
-
-    /** Cleaning and checking a room after a show: 10 minutes plus 5 per started hundred seats. */
     public static int cleaningMinutes(int seats) {
         return 10 + (int) Math.ceil(Math.max(seats, 1) / 100.0) * 5;
     }
@@ -173,10 +135,6 @@ public class AutoScheduleService {
         return room.getSeats().isEmpty() ? room.getRowCount() * room.getSeatsPerRow() : room.getSeats().size();
     }
 
-    /**
-     * Tier 1 to 3 from the weeks since release, moved up one tier for a rating of 4.2 or more and down one
-     * below 3.0 (only once at least three members rated it).
-     */
     public static int autoTier(Movie movie, LocalDate day) {
         int tier = 2;
         if (movie.getReleaseDate() != null) {
@@ -193,10 +151,6 @@ public class AutoScheduleService {
         return Math.max(1, Math.min(3, tier));
     }
 
-    /**
-     * Shows each movie should get: the day's estimated slot count split by tier share, then equally inside a
-     * tier. Shares of tiers without movies are spread over the others, and every movie aims at one show at least.
-     */
     static Map<Long, Double> targets(Map<Long, Integer> tierOf, double totalSlots) {
         int[] perTier = new int[3];
         tierOf.values().forEach(t -> perTier[t - 1]++);
@@ -213,8 +167,6 @@ public class AutoScheduleService {
         }
         return targets;
     }
-
-    // ------------------------------------------------------------------ one day
 
     private final class DayPlanner {
         private final Request request;
@@ -265,7 +217,6 @@ public class AutoScheduleService {
             this.target = targets(tierOf, estimatedSlots());
         }
 
-        /** N = floor((last start - open) / average turnaround) + 1 per room, summed over the rooms. */
         private double estimatedSlots() {
             double avgMovie = movies.stream().mapToInt(Movie::getDurationMinutes).average().orElse(110);
             double minutes = Math.max(0, Duration.between(earliest, lastStart).toMinutes());
@@ -278,7 +229,6 @@ public class AutoScheduleService {
         }
 
         List<Planned> run() {
-            // 1. Prime time first: every room gets its anchor, then the evening is filled forwards from it.
             List<Runnable> mornings = new ArrayList<>();
             for (int i = 0; i < rooms.size(); i++) {
                 Room room = rooms.get(i);
@@ -294,12 +244,10 @@ public class AutoScheduleService {
                     }
                 }
             }
-            // 2. Then the rest of the day, working back from prime time (and any gaps without an anchor).
             mornings.forEach(Runnable::run);
             return planned;
         }
 
-        /** Prime-time anchor of the i-th largest room: an hour into prime time, 15 minutes later per room. */
         private LocalDateTime anchorFor(int i) {
             LocalDateTime goldenFrom = day.atTime(request.goldenFrom());
             long goldenMinutes = Math.max(ROUND_TO_MINUTES, Duration.between(goldenFrom, day.atTime(request.goldenTo())).toMinutes());
@@ -308,7 +256,6 @@ public class AutoScheduleService {
             return anchor.isAfter(lastStart) ? roundDown(lastStart) : anchor;
         }
 
-        /** Free stretches of a room between its existing showtimes, from opening until 01:00. */
         private List<LocalDateTime[]> freeGaps(Room room) {
             List<LocalDateTime[]> gaps = new ArrayList<>();
             LocalDateTime cursor = earliest;
@@ -326,16 +273,12 @@ public class AutoScheduleService {
             return gaps;
         }
 
-        /**
-         * Fills a gap from {@code t} (the prime-time anchor, or the start of a gap) towards its end.
-         * Returns when the first placed show starts, or the gap end if nothing fits.
-         */
         private LocalDateTime forward(Room room, LocalDateTime t, LocalDateTime gapEnd) {
             LocalDateTime first = null;
             Long previous = null;
             t = roundUp(t);
             while (!t.isAfter(lastStart)) {
-                LocalDateTime start = staggerLater(t); // normally the anchor itself, anchors are 15 minutes apart
+                LocalDateTime start = staggerLater(t);
                 Candidate best = null;
                 for (Movie m : movies) {
                     Candidate c = candidate(room, m, start, previous);
@@ -355,7 +298,6 @@ public class AutoScheduleService {
             return first == null ? gapEnd : first;
         }
 
-        /** Fills a gap backwards: each show must leave the room clean by {@code end}. */
         private void backward(Room room, LocalDateTime gapStart, LocalDateTime end) {
             Long next = null;
             for (int guard = 0; guard < 50; guard++) {
@@ -386,7 +328,7 @@ public class AutoScheduleService {
                 return null;
             }
             if (movie.getAgeRating() == AgeRating.T18 && start.toLocalTime().isBefore(NOON)) {
-                return null; // 18+ never in the morning
+                return null;
             }
             double score = score(movie, room, start, neighbour);
             return new Candidate(movie, room, start, movieEnd, roomFree, score);
@@ -396,7 +338,6 @@ public class AutoScheduleService {
             return request.trailerMinutes() + movie.getDurationMinutes() + cleaningMinutes(capacity(room));
         }
 
-        /** Higher is better: daypart fit x room fit x how far the movie is below its share x spacing. */
         private double score(Movie movie, Room room, LocalDateTime start, Long neighbour) {
             int tier = tierOf.get(movie.getId());
             LocalTime time = start.toLocalTime();
@@ -408,7 +349,6 @@ public class AutoScheduleService {
 
             double fit = switch (daypart(time)) {
                 case MORNING -> (family ? 1.4 : 1) * (tier == 3 ? 1.2 : 1) * (late ? 0.6 : 1)
-                        // A tier 1 movie in the morning goes to a smaller room (screen swapping).
                         * (tier == 1 ? 1.1 - 0.3 * sizeRatio : 1);
                 case AFTERNOON -> (family ? 1.2 : 1) * (tier <= 2 ? 1.1 : 0.9);
                 case PRIME -> (tier == 1 ? 1.5 * (0.7 + 0.6 * sizeRatio) : tier == 2 ? 1.15 : 0.5 * (1.3 - 0.6 * sizeRatio))
@@ -421,14 +361,13 @@ public class AutoScheduleService {
             double stars = movie.getRatingCount() > 0 && movie.getRatingAverage() != null ? movie.getRatingAverage() : 3.0;
             double appeal = (tier == 1 ? 1.5 : tier == 2 ? 1.2 : 1.0) * (1 + (stars - 3) / 10);
 
-            // Below its target share the movie is wanted (up to x2); above it, each extra show costs 40%.
             double goal = target.get(movie.getId());
             int count = shown.getOrDefault(movie.getId(), 0);
             double need = count < goal ? 1 + (goal - count) / goal : Math.pow(0.6, count - goal + 1);
 
             double spacing = 1;
             if (movie.getId().equals(neighbour)) {
-                spacing *= 0.5; // same movie twice in a row in one room
+                spacing *= 0.5;
             }
             boolean nearSameMovie = movieStarts.getOrDefault(movie.getId(), List.of()).stream()
                     .anyMatch(s -> Math.abs(ChronoUnit.MINUTES.between(s, start)) < SAME_MOVIE_GAP_MINUTES);
@@ -436,7 +375,7 @@ public class AutoScheduleService {
                 spacing *= 0.4;
             }
             if (crowded(start)) {
-                spacing *= 0.85; // could not be staggered: another room starts within 10 minutes
+                spacing *= 0.85;
             }
             return appeal * fit * need * spacing;
         }
@@ -455,7 +394,6 @@ public class AutoScheduleService {
             return allStarts.stream().anyMatch(s -> Math.abs(ChronoUnit.MINUTES.between(s, start)) < STAGGER_MINUTES);
         }
 
-        /** Moves a start up to 30 minutes later so it is not within 10 minutes of another room's start. */
         private LocalDateTime staggerLater(LocalDateTime t) {
             for (int shift = 0; shift <= MAX_STAGGER_SHIFT; shift += ROUND_TO_MINUTES) {
                 if (!crowded(t.plusMinutes(shift))) {
@@ -493,8 +431,6 @@ public class AutoScheduleService {
 
     private record Candidate(Movie movie, Room room, LocalDateTime start, LocalDateTime movieEnd, LocalDateTime roomFree, double score) {
     }
-
-    // ------------------------------------------------------------------ helpers
 
     static LocalDateTime roundUp(LocalDateTime t) {
         LocalDateTime base = t.withSecond(0).withNano(0);

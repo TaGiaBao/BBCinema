@@ -5,7 +5,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** One item and quantity of a goods-received note. */
 @Entity
 @Table(name = "stock_request_lines")
 @Getter
@@ -25,7 +24,6 @@ public class StockRequestLine {
     @JoinColumn(name = "item_id")
     private InventoryItem item;
 
-    /** Decimals allowed, e.g. 12.5 kg of corn. */
     @Column(nullable = false, precision = 12, scale = 3)
     private java.math.BigDecimal quantity;
 }

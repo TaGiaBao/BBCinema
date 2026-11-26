@@ -16,10 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Shift reports for managers: who worked, the opening float, the takings and the drawer count. Read only:
- * shifts are opened and closed at the counter by the counter manager in person, never from here.
- */
 @Controller
 @RequestMapping("/admin/shifts")
 @RequiredArgsConstructor
@@ -30,7 +26,6 @@ public class AdminShiftController {
     @GetMapping
     public String list(@AuthenticationPrincipal AppUserPrincipal viewer, Model model) {
         List<CounterShift> shifts = shiftService.recentFor(viewer.getId());
-        // Shifts still open have no frozen totals yet: show their running figures.
         Map<Long, ShiftService.Summary> live = new LinkedHashMap<>();
         shifts.stream().filter(CounterShift::isOpen).forEach(s -> live.put(s.getId(), shiftService.summary(s)));
         model.addAttribute("shifts", shifts);

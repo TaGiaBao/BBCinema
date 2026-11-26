@@ -31,7 +31,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Paying by bank transfer (VietQR): online, at the counter, matched by SePay, by staff or by the demo button. */
 @TestPropertySource(properties = {
         "app.bank-qr.bank-code=MB", "app.bank-qr.account-no=0123456789", "app.bank-qr.account-name=BBCINEMA TEST",
         "app.bank-qr.sepay-api-token=test-token", "app.bank-qr.demo-confirm=true",
@@ -74,7 +73,6 @@ class BankTransferIntegrationTest extends IntegrationTestBase {
         mvc.perform(get("/booking/" + code + "/payment-status").cookie(login(user)))
                 .andExpect(jsonPath("$.status").value("PENDING"));
 
-        // Too little money is ignored, the right amount pays the booking, a repeated report changes nothing.
         assertThat(bankTransferService.handleIncoming("MBVCB BBC " + code, new BigDecimal("1000"), "FT1")).isFalse();
         assertThat(bookingRepository.findDetailedByCode(code).orElseThrow().getStatus()).isEqualTo(BookingStatus.PENDING);
         assertThat(bankTransferService.handleIncoming("bbc" + code.toLowerCase() + " ck", booking.getTotalAmount(), "FT2")).isTrue();
@@ -88,6 +86,19 @@ class BankTransferIntegrationTest extends IntegrationTestBase {
         assertThat(payment.getGatewayTransactionNo()).isEqualTo("FT2");
         mvc.perform(get("/booking/" + code).cookie(login(user)))
                 .andExpect(content().string(containsString("Chuyển khoản QR")));
+    }
+
+    @Test
+    void mockPaymentThroughTheApiIsRefusedWhenTheCinemaTakesRealPayments() throws Exception {
+        User user = member(25);
+        String code = pendingBooking(user).getCode();
+
+        mvc.perform(post("/api/bookings/" + code + "/pay").header("Authorization", "Bearer " + token(user)))
+                .andExpect(status().is4xxClientError())
+                .andExpect(content().string(containsString("chọn một hình thức")));
+
+        assertThat(bookingRepository.findDetailedByCode(code).orElseThrow().getStatus()).isEqualTo(BookingStatus.PENDING);
+        assertThat(paymentRepository.findByTransactionRef("MOCK-" + code)).isEmpty();
     }
 
     @Test

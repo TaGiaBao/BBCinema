@@ -9,14 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
-/**
- * Where each seat of a room sits on the layout grid. Seats placed with the layout editor have their
- * own position; older seats without one are laid out as before: one grid row per row letter
- * (A nearest the screen) and seats side by side in number order.
- */
 public final class SeatLayout {
 
-    /** Largest grid the editor allows. */
     public static final int MAX_COLUMNS = 40;
     public static final int MAX_ROWS = 30;
 
@@ -26,7 +20,6 @@ public final class SeatLayout {
     private SeatLayout() {
     }
 
-    /** Position of every seat (keyed by the seat object itself). */
     public static Map<Seat, Position> positions(List<Seat> seats) {
         Map<Seat, Position> result = new IdentityHashMap<>();
         List<String> letters = List.copyOf(new TreeSet<>(seats.stream().map(Seat::getRowLabel).toList()));
@@ -45,12 +38,10 @@ public final class SeatLayout {
         return result;
     }
 
-    /** Number of grid columns needed to show all seats. */
     public static int columns(List<Seat> seats, Map<Seat, Position> positions) {
         return seats.stream().mapToInt(s -> positions.get(s).x() + s.getWidth()).max().orElse(0);
     }
 
-    /** Number of grid rows needed to show all seats. */
     public static int rows(List<Seat> seats, Map<Seat, Position> positions) {
         return seats.stream().mapToInt(s -> positions.get(s).y() + 1).max().orElse(0);
     }

@@ -24,10 +24,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Online booking pages: choose seats -> choose combos -> checkout -> ticket.
- * All business rules live in {@link BookingService}; this class only moves data between pages.
- */
 @Controller
 @RequestMapping("/booking")
 @RequiredArgsConstructor
@@ -37,12 +33,11 @@ public class BookingController {
     private final ShowtimeService showtimeService;
     private final ComboService comboService;
     private final VnPayService vnPayService;
+    private final MockPaymentService mockPaymentService;
     private final com.bbcinema.service.BankTransferService bankTransferService;
     private final QrCodeService qrCodeService;
     private final MovieService movieService;
     private final Clock clock;
-
-    // ---------- step 1: seats
 
     @GetMapping("/showtime/{showtimeId}")
     public String seats(@PathVariable Long showtimeId, Model model) {
@@ -70,8 +65,6 @@ public class BookingController {
             return "redirect:/booking/showtime/" + showtimeId;
         }
     }
-
-    // ---------- step 2: combos
 
     @GetMapping("/{code}/combos")
     public String combos(@PathVariable String code, @AuthenticationPrincipal AppUserPrincipal user, Model model,
@@ -102,7 +95,6 @@ public class BookingController {
         }
     }
 
-    /** Reads form fields named combo_<id> into a map of combo id -> quantity. */
     public static Map<Long, Integer> comboQuantitiesOf(Map<String, String> params) {
         Map<Long, Integer> quantities = new HashMap<>();
         params.forEach((key, value) -> {
@@ -117,8 +109,6 @@ public class BookingController {
         return quantities;
     }
 
-    // ---------- step 3: checkout
-
     @GetMapping("/{code}/checkout")
     public String checkout(@PathVariable String code, @AuthenticationPrincipal AppUserPrincipal user, Model model,
                            RedirectAttributes redirect) {
@@ -130,7 +120,7 @@ public class BookingController {
         model.addAttribute("maxPoints", bookingService.maxRedeemablePoints(booking));
         model.addAttribute("vnpayEnabled", vnPayService.isEnabled());
         model.addAttribute("bankQrEnabled", bankTransferService.isAvailable());
-        model.addAttribute("mockAllowed", mockAllowed());
+        model.addAttribute("mockAllowed", mockPaymentService.isAllowed());
         return "booking/checkout";
     }
 
@@ -185,10 +175,7 @@ public class BookingController {
                 bookingService.startBankTransfer(code, user.getId(), Role.USER);
                 return "redirect:/booking/" + code + "/bank-transfer";
             }
-            if (!mockAllowed()) {
-                throw new BusinessException("Vui lòng chọn một hình thức thanh toán");
-            }
-            bookingService.payWithMock(code, user.getId());
+            mockPaymentService.pay(code, user.getId());
             redirect.addFlashAttribute("success", "Thanh toán thành công! Chúc bạn xem phim vui vẻ.");
             return "redirect:/booking/" + code;
         } catch (BusinessException e) {
@@ -196,8 +183,6 @@ public class BookingController {
             return "redirect:/booking/" + code + "/checkout";
         }
     }
-
-    // ---------- ticket, cancel, QR
 
     @GetMapping("/{code}")
     public String ticket(@PathVariable String code, @AuthenticationPrincipal AppUserPrincipal user, Model model) {
@@ -225,8 +210,6 @@ public class BookingController {
         return "redirect:/booking/" + code;
     }
 
-    // ---------- bank transfer by VietQR
-
     @GetMapping("/{code}/bank-transfer")
     public String bankTransfer(@PathVariable String code, @AuthenticationPrincipal AppUserPrincipal user, Model model,
                                RedirectAttributes redirect) {
@@ -249,7 +232,6 @@ public class BookingController {
                 .body(bankTransferService.qrPng(booking));
     }
 
-    /** Polled by the QR page every few seconds: PENDING, PAID, EXPIRED... */
     @GetMapping(value = "/{code}/payment-status", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public Map<String, String> paymentStatus(@PathVariable String code, @AuthenticationPrincipal AppUserPrincipal user) {
@@ -271,10 +253,6 @@ public class BookingController {
         }
     }
 
-    /**
-     * The booking when the member may still change it online, else null with the reason flashed (the caller then
-     * goes back to the ticket). A ticket bought at the counter is view-only for its member.
-     */
     private Booking changeableOrNull(String code, AppUserPrincipal user, RedirectAttributes redirect) {
         try {
             return bookingService.getForOwnerChange(code, user.getId(), Role.USER);
@@ -282,11 +260,6 @@ public class BookingController {
             redirect.addFlashAttribute("error", e.getMessage());
             return null;
         }
-    }
-
-    /** "Thanh toán thử" is offered only when the cinema has set up no real way to pay (fresh install, tests). */
-    private boolean mockAllowed() {
-        return !bankTransferService.isAvailable() && !vnPayService.isEnabled();
     }
 
     @GetMapping(value = "/{code}/qr.png", produces = MediaType.IMAGE_PNG_VALUE)

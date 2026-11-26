@@ -1,5 +1,3 @@
-// Bank transfer page (customer and counter): every 3 seconds, ask whether the money has arrived.
-// When the booking is paid, open the ticket; when the hold ran out, reload so the page explains it.
 (function () {
   const box = document.querySelector('[data-status-url]');
   if (!box) return;
@@ -7,7 +5,7 @@
   const ticketUrl = box.dataset.ticketUrl;
 
   async function check() {
-    if (document.hidden) return; // no requests from a tab nobody is looking at
+    if (document.hidden) return;
     try {
       const res = await fetch(statusUrl, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
       if (!res.ok) return;
@@ -18,7 +16,6 @@
         window.location.reload();
       }
     } catch (e) {
-      // Network hiccup: try again on the next tick.
     }
   }
 

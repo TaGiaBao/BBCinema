@@ -1,8 +1,5 @@
-// Map of all cinemas on /cinemas (Leaflet + OpenStreetMap tiles). Clicking "Xem trên bản đồ"
-// on a cinema card (or a marker) highlights that cinema on both the map and the list.
 (function () {
   'use strict';
-  // Translated text for the page language (window.bbT from layout/main.html), Vietnamese otherwise.
   const t = (key, fallback, ...args) => (window.bbT ? window.bbT(key, fallback) : fallback)
     .replace(/\{(\d)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
   const mapEl = document.getElementById('cinemaMap');
@@ -20,7 +17,6 @@
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map);
-  // Leaflet looks for its marker images next to the CSS; point it at the webjar folder.
   L.Icon.Default.imagePath = '/webjars/leaflet/1.9.4/dist/images/';
 
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,7 +56,6 @@
   } else {
     map.fitBounds(bounds, { padding: [40, 40] });
   }
-  // Start on the cinema the visitor has chosen, if it has a position.
   const current = document.body.dataset.cinemaId;
   if (current && markers.has(current)) {
     select(current);

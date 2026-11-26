@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Seat map used by the customer booking page and the counter sale page.
-     Each free seat is a button; a hidden checkbox with the same id is what the form submits.
-     seat-map.js polls the seat API and marks seats that other people hold or buy. -->
 <div th:fragment="seatMap(seatMap, inputName)" class="seat-map-live" th:attr="data-showtime-id=${seatMap.showtimeId}">
     <div class="alert alert-warning small d-none" data-role="seat-notice" role="alert"></div>
     <div class="screen"></div>

@@ -18,14 +18,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** With the demo mailbox on and real mail off, sent e-mails can be read at /demo/mailbox. */
 @TestPropertySource(properties = "app.demo-mailbox=true")
 class DemoMailboxIntegrationTest extends IntegrationTestBase {
 
     @Autowired MailService mailService;
     @Autowired DemoMailbox mailbox;
 
-    /** The listeners run in the background, after the transaction commits. */
     private DemoMailbox.DemoMail waitFor(Predicate<DemoMailbox.DemoMail> match) throws InterruptedException {
         for (int i = 0; i < 100; i++) {
             var found = mailbox.all().stream().filter(match).findFirst();
@@ -75,7 +73,7 @@ class DemoMailboxIntegrationTest extends IntegrationTestBase {
         Booking booking = bookingService.holdSeats(user.getId(), st.getId(), freeSeats(st.getId(), 1));
         bookingService.confirmPayment(booking, com.bbcinema.entity.enums.PaymentMethod.BANK_QR,
                 com.bbcinema.service.BookingService.bankTransferRef(booking.getCode()), com.bbcinema.config.DataSeeder.SEED_MARK);
-        Thread.sleep(1500); // the mail listener runs in the background
+        Thread.sleep(1500);
         assertThat(mailbox.all()).noneMatch(m -> m.subject().contains(booking.getCode()));
     }
 }

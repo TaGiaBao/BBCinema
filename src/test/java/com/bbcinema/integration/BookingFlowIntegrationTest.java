@@ -65,7 +65,6 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
         bookingService.usePoints(code, user.getId(), 20);
         booking = bookingService.payWithMock(code, user.getId());
 
-        // 120,000 + 158,000 = 278,000; -10% = 27,000 (rounded down); -20 points = 20,000
         assertThat(booking.getPromotionDiscount()).isEqualByComparingTo("27000");
         assertThat(booking.getTotalAmount()).isEqualByComparingTo("231000");
         assertThat(booking.getStatus()).isEqualTo(BookingStatus.PAID);
@@ -152,13 +151,11 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
         form.setComboQuantities(Map.of(combo.getId(), 1));
         form.setCustomerName("Khách lẻ");
 
-        // No sale before a manager opens the shift.
         form.setAmountReceived(BigDecimal.valueOf(1_000_000));
         assertThatThrownBy(() -> bookingService.sellAtCounter(staff.getId(), st.getId(), form))
                 .hasMessageContaining("chưa vào ca");
         CounterShift shift = openShift(staff, 300_000);
 
-        // Cash must cover the total; the change is recorded for the till.
         form.setAmountReceived(BigDecimal.valueOf(1_000));
         assertThatThrownBy(() -> bookingService.sellAtCounter(staff.getId(), st.getId(), form))
                 .hasMessageContaining("Khách đưa thiếu");
@@ -188,7 +185,6 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
         assertThatThrownBy(() -> showtimeService.create(first.getMovie(), first.getRoom(),
                 first.getStartTime().plusMinutes(60), ScreenFormat.TWO_D, false))
                 .hasMessageContaining("trùng giờ");
-        // Starting after the previous show plus cleaning time is fine.
         Showtime next = showtimeService.create(first.getMovie(), first.getRoom(), first.getEndTime(), ScreenFormat.TWO_D, false);
         assertThat(next.getId()).isNotNull();
     }
@@ -196,7 +192,6 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
     @Test
     void goldMemberGetsTierDiscountBeforePromotionAndPoints() {
         User user = member(28);
-        // 3,000,000đ spent this year makes the member Gold (10% off).
         Showtime first = showtimeTomorrow();
         Booking past = bookingService.holdSeats(user.getId(), first.getId(), freeSeats(first.getId(), 1));
         bookingService.payWithMock(past.getCode(), user.getId());
@@ -216,7 +211,6 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
     void staffCannotRefundAManagerApprovesAndTheShiftClosesWithItsOwnMoney() {
         User staff = account(Role.STAFF);
         User manager = account(Role.MANAGER);
-        // The general manager works online only: not a till approver.
         User general = account(Role.ADMIN);
         assertThatThrownBy(() -> shiftService.open(staff.getId(), null, general.getEmail(), "Secret@123", BigDecimal.ZERO))
                 .hasMessageContaining(ShiftService.WRONG_MANAGER);
@@ -231,10 +225,8 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
         form.setShowtimeSeatIds(freeSeats(st.getId(), 1));
         Booking second = bookingService.sellAtCounter(staff.getId(), st.getId(), form);
 
-        // Staff only take money in.
         assertThatThrownBy(() -> bookingService.cancel(first.getCode(), staff.getId(), Role.STAFF))
                 .hasMessageContaining("không được hoàn tiền");
-        // A wrong or non-manager account is refused.
         assertThatThrownBy(() -> shiftService.refund(staff.getId(), first.getCode(), manager.getEmail(), "wrong"))
                 .hasMessageContaining(ShiftService.WRONG_MANAGER);
         assertThatThrownBy(() -> shiftService.refund(staff.getId(), first.getCode(), staff.getEmail(), "Secret@123"))
@@ -244,7 +236,6 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
         Payment payment = paymentRepository.findByTransactionRef("CASH-" + first.getCode()).orElseThrow();
         assertThat(payment.getRefundedBy().getId()).isEqualTo(manager.getId());
 
-        // Drawer: float 500,000 + both sales - the refund = float + the second sale.
         ShiftService.Summary summary = shiftService.summary(shift);
         assertThat(summary.cashSales()).isEqualTo(2);
         assertThat(summary.cashRefunds()).isEqualTo(1);
@@ -258,7 +249,6 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
         assertThat(closed.getExpectedCash()).isEqualByComparingTo(summary.expectedCash());
         assertThat(closed.getDifference()).isEqualByComparingTo("-10000");
         assertThat(shiftService.findOpen(staff.getId())).isEmpty();
-        // The next shift starts from zero: earlier sales are not mixed in.
         CounterShift next = openShift(staff, 200_000);
         assertThat(shiftService.summary(next).expectedCash()).isEqualByComparingTo("200000");
     }
@@ -276,7 +266,6 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
         InventoryItem can = inventoryService.addItem("Coca " + n, "lon");
         Combo solo = combo(79_000);
         inventoryService.saveRecipe(solo.getId(), Map.of(corn.getId(), new BigDecimal("0.15"), can.getId(), BigDecimal.ONE));
-        // Stock: 0.4 kg corn, 3 cans (approved). Enough for two Solo, not three.
         var note = inventoryService.request(manager.getId(), Map.of(corn.getId(), new BigDecimal("0.4"), can.getId(), new BigDecimal("3")), null);
         inventoryService.review(note.getId(), general.getId(), true, null);
 
@@ -293,7 +282,6 @@ class BookingFlowIntegrationTest extends IntegrationTestBase {
         assertThat(onHand(cinema, corn)).isEqualByComparingTo("0.1");
         assertThat(onHand(cinema, can)).isEqualByComparingTo("1");
 
-        // A later recipe change does not rewrite what was taken; a refund puts back exactly that.
         inventoryService.saveRecipe(solo.getId(), Map.of(corn.getId(), new BigDecimal("0.2")));
         User approver = account(Role.MANAGER);
         shiftService.refund(staff.getId(), sold.getCode(), approver.getEmail(), "Secret@123");

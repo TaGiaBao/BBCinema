@@ -47,13 +47,8 @@ public class MovieService {
         return movieRepository.findByStatusOrderByReleaseDateDesc(status);
     }
 
-    /** How many upcoming movies the "you may like" sections show. */
     public static final int FEATURED_COMING_SOON = 4;
 
-    /**
-     * Upcoming movies to suggest: the ones opening soonest first (movies without a release date
-     * last), leaving out the movie the visitor is already looking at.
-     */
     public List<Movie> featuredComingSoon(Long excludeMovieId) {
         return movieRepository.findByStatusOrderByReleaseDateDesc(MovieStatus.COMING_SOON).stream()
                 .filter(m -> !m.getId().equals(excludeMovieId))

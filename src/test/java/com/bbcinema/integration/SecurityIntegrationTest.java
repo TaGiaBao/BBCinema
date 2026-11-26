@@ -64,7 +64,6 @@ class SecurityIntegrationTest extends IntegrationTestBase {
         User admin = account(Role.ADMIN);
         mvc.perform(get("/admin").cookie(authCookie(member))).andExpect(status().isForbidden());
         mvc.perform(get("/staff").cookie(authCookie(member))).andExpect(status().isForbidden());
-        // Counter staff work inside a till shift: without one every counter page leads to "open shift".
         mvc.perform(get("/staff").cookie(authCookie(staff))).andExpect(redirectedUrl("/staff/shift/open"));
         mvc.perform(get("/staff/shift/open").cookie(authCookie(staff))).andExpect(status().isOk());
         openShift(staff, 0);
@@ -140,7 +139,6 @@ class SecurityIntegrationTest extends IntegrationTestBase {
                 .andExpect(redirectedUrl("/internal/login?redirect=%2Fstaff%2Fcheckin"));
         mvc.perform(get("/staff"))
                 .andExpect(redirectedUrl("/internal/login?redirect=%2Fstaff"));
-        // A path that only starts with the same letters is not part of the internal area.
         mvc.perform(get("/administrator"))
                 .andExpect(redirectedUrl("/login?redirect=%2Fadministrator"));
     }
@@ -180,14 +178,18 @@ class SecurityIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void internalLoginPageHasNoRegisterLinkAndShowsDemoStaffAccounts() throws Exception {
+    void loginPagesShowNoRegisterLinkInsideAndNoDemoCredentials() throws Exception {
         mvc.perform(get("/internal/login"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("/register"))))
-                .andExpect(content().string(containsString("staff@bbcinema.vn")));
-        mvc.perform(get("/login"))
                 .andExpect(content().string(not(containsString("staff@bbcinema.vn"))))
-                .andExpect(content().string(not(containsString("admin@bbcinema.vn"))));
+                .andExpect(content().string(not(containsString("Staff@123"))))
+                .andExpect(content().string(not(containsString("Admin@123"))));
+        mvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("user@bbcinema.vn"))))
+                .andExpect(content().string(not(containsString("User@123"))))
+                .andExpect(content().string(not(containsString("Teen@123"))));
     }
 
     @Test
@@ -230,7 +232,6 @@ class SecurityIntegrationTest extends IntegrationTestBase {
                         .param("managerEmail", manager.getEmail()).param("managerPassword", "Secret@123"))
                 .andExpect(redirectedUrl("/staff"));
 
-        // No logout button, and a logout request is refused while the shift is open.
         mvc.perform(get("/staff").cookie(cookie))
                 .andExpect(content().string(containsString("href=\"/staff/shift/close\"")))
                 .andExpect(content().string(not(containsString(">Đăng xuất</button>"))));
@@ -249,7 +250,6 @@ class SecurityIntegrationTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("Khớp")));
         assertThat(shiftService.findOpen(staff.getId())).isEmpty();
 
-        // Managers see the shift in the admin area.
         Cookie admin = authCookie(account(Role.ADMIN));
         mvc.perform(get("/admin/shifts").cookie(admin))
                 .andExpect(status().isOk())
@@ -273,21 +273,17 @@ class SecurityIntegrationTest extends IntegrationTestBase {
         other.setAddress("Hà Nội");
         otherManager.setCinema(cinemaRepository.save(other));
         userRepository.save(otherManager);
-        // The shift is opened at this cinema's counter by its counter manager; another cinema's manager cannot.
         assertThatThrownBy(() -> shiftService.open(staff.getId(), cinema.getId(), otherManager.getEmail(), "Secret@123", BigDecimal.ZERO))
                 .hasMessageContaining("rạp khác");
         Long id = shiftService.open(staff.getId(), cinema.getId(), manager.getEmail(), "Secret@123", BigDecimal.valueOf(300_000)).getId();
 
-        // No closing from the admin area, for anyone.
         Cookie general = authCookie(account(Role.ADMIN));
         mvc.perform(get("/admin/shifts").cookie(general))
                 .andExpect(content().string(not(containsString("/close"))));
         mvc.perform(post("/admin/shifts/" + id + "/close").with(csrf()).cookie(general).param("countedCash", "0"))
                 .andExpect(status().is4xxClientError());
-        // The general manager never works the till.
         mvc.perform(get("/staff/shifts").cookie(general)).andExpect(status().isForbidden());
 
-        // The counter manager, signed in on the counter computer, counts the drawer and closes it.
         Cookie counter = authCookie(manager);
         mvc.perform(get("/staff").cookie(counter)).andExpect(redirectedUrl("/staff/shifts"));
         mvc.perform(get("/staff/shifts").cookie(counter))
@@ -306,7 +302,6 @@ class SecurityIntegrationTest extends IntegrationTestBase {
         assertThat(closed.getClosedBy().getId()).isEqualTo(manager.getId());
         assertThat(closed.getDifference()).isEqualByComparingTo("-10000");
         mvc.perform(get("/staff").cookie(authCookie(staff))).andExpect(redirectedUrl("/staff/shift/open"));
-        // Counter managers only see their own cinema's shift reports.
         mvc.perform(get("/admin/shifts/" + id).cookie(counter)).andExpect(status().isOk());
         mvc.perform(get("/admin/shifts/" + id).cookie(authCookie(otherManager))).andExpect(status().isNotFound());
     }
@@ -363,7 +358,6 @@ class SecurityIntegrationTest extends IntegrationTestBase {
         Cookie counter = authCookie(manager);
         Cookie general = authCookie(account(Role.ADMIN));
         String itemName = "Ngô test " + unique();
-        // Only the general manager keeps the item list.
         mvc.perform(post("/admin/inventory/items").with(csrf()).cookie(counter).param("name", itemName).param("unit", "kg"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/admin/inventory/items").with(csrf()).cookie(general).param("name", itemName).param("unit", "thước"))
@@ -377,7 +371,6 @@ class SecurityIntegrationTest extends IntegrationTestBase {
         mvc.perform(post("/admin/inventory/requests").with(csrf()).cookie(counter).param("qty_" + itemId, "24,5").param("note", "NCC A"))
                 .andExpect(flash().attribute("success", containsString("cho quản lý tổng duyệt")));
         var request = inventoryService.requestsFor(manager).get(0);
-        // Waiting for approval: no stock yet; the counter manager cannot approve their own note.
         assertThat(inventoryService.stockOf(cinema.getId()).entrySet().stream()
                 .filter(e -> e.getKey().getId().equals(itemId)).findFirst().orElseThrow().getValue()).isZero();
         mvc.perform(post("/admin/inventory/requests/" + request.getId() + "/review").with(csrf()).cookie(counter).param("decision", "approve"))

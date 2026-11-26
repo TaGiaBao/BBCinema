@@ -41,7 +41,6 @@
                 </table>
             </div>
 
-            <!-- Counter manager: enter a delivery. -->
             <form class="panel mb-4" method="post" th:action="@{/admin/inventory/requests}" th:if="${!isAdmin and selectedCinema != null}">
                 <h2 class="h6">Phiếu nhập kho mới</h2>
                 <div class="d-flex justify-content-between align-items-center py-1" th:each="i : ${activeItems}">
@@ -53,7 +52,6 @@
                 <button class="btn btn-amber btn-sm w-100 mt-2" type="submit"><i class="bi bi-send"></i> Gửi quản lý tổng duyệt</button>
             </form>
 
-            <!-- General manager: the item list. -->
             <form class="panel" method="post" th:action="@{/admin/inventory/items}" th:if="${isAdmin}">
                 <h2 class="h6">Thêm mặt hàng</h2>
                 <div class="d-flex gap-2">

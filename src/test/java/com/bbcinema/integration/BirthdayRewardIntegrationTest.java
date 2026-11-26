@@ -34,7 +34,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Birthday gift codes: issuing (on fixed dates), the owner-only rule at checkout, the admin and member pages. */
 class BirthdayRewardIntegrationTest extends IntegrationTestBase {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -51,7 +50,6 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
         birthdayRewardService.saveSettings(off);
     }
 
-    /** The service as it would run on {@code day} at 08:00. */
     private BirthdayRewardService on(LocalDate day) {
         Clock clock = Clock.fixed(day.atTime(8, 0).atZone(ZONE).toInstant(), ZONE);
         return new BirthdayRewardService(settingsRepository, rewardRepository, promotionRepository, userRepository,
@@ -92,8 +90,6 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
                 .filter(p -> p.getOwner() != null && p.getOwner().getId().equals(user.getId()))
                 .count();
     }
-
-    // ------------------------------------------------------------------ issuing
 
     @Test
     void givesAPersonalSingleUseCodeOnTheFirstDayOfTheBirthdayMonth() {
@@ -155,7 +151,6 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
         assertThat(rewardRepository.countByUserId(member.getId())).isEqualTo(1);
         assertThat(ownedCodes(member)).isEqualTo(1);
 
-        // A new year is a new gift.
         on(LocalDate.of(2033, 8, 1)).issueDue();
         assertThat(rewardRepository.existsByUserIdAndRewardYear(member.getId(), 2033)).isTrue();
         assertThat(rewardRepository.countByUserId(member.getId())).isEqualTo(2);
@@ -181,7 +176,7 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
         }
         start.countDown();
         for (Future<Integer> run : runs) {
-            run.get(30, TimeUnit.SECONDS); // no run fails because another one won
+            run.get(30, TimeUnit.SECONDS);
         }
         pool.shutdown();
 
@@ -253,9 +248,6 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
         assertThat(PromotionService.discountFor(code, BigDecimal.valueOf(120_000))).isEqualByComparingTo("40000");
     }
 
-    // ------------------------------------------------------------------ using the code
-
-    /** A member born this month, with this year's code given today (real clock). */
     private User memberWithCodeNow() {
         enable();
         LocalDate today = LocalDate.now(ZONE);
@@ -310,7 +302,6 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
         assertThatThrownBy(() -> bookingService.applyPromotion(second.getCode(), owner.getId(), promotion.getCode()))
                 .isInstanceOf(BusinessException.class).hasMessage("Mã giảm giá đã hết lượt sử dụng");
 
-        // Existing promotion rule: cancelling a paid booking gives the use back, so the gift can be used again.
         bookingService.cancel(first.getCode(), owner.getId(), Role.USER);
         assertThat(promotionRepository.findById(promotion.getId()).orElseThrow().getUsedCount()).isZero();
         assertThat(bookingService.applyPromotion(second.getCode(), owner.getId(), promotion.getCode()).getPromotion())
@@ -330,8 +321,6 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
         assertThatThrownBy(() -> bookingService.applyPromotion(booking.getCode(), member.getId(), code))
                 .hasMessage("Mã giảm giá không trong thời gian áp dụng");
     }
-
-    // ------------------------------------------------------------------ pages
 
     @Test
     void theMemberSeesTheirCodeInVietnameseAndEnglish() throws Exception {
@@ -417,7 +406,6 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString(code.getCode()))))
                 .andExpect(content().string(containsString("/admin/promotions/birthday")));
-        // A personal code cannot be turned into a general one through the promotion form.
         mvc.perform(post("/admin/promotions").with(csrf()).cookie(admin)
                         .param("id", code.getId().toString()).param("code", code.getCode())
                         .param("discountPercent", "90").param("validFrom", "2020-01-01").param("validTo", "2099-12-31")
@@ -427,8 +415,6 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
         assertThat(promotionRepository.findById(code.getId()).orElseThrow().getDiscountPercent()).isEqualTo(20);
     }
 
-    // ------------------------------------------------------------------ birth date
-
     @Test
     void memberCanFillInAMissingBirthDateOnceButNotMoveItLater() throws Exception {
         User member = memberBorn(null);
@@ -437,7 +423,6 @@ class BirthdayRewardIntegrationTest extends IntegrationTestBase {
                 .andExpect(redirectedUrl("/member"));
         assertThat(userRepository.findById(member.getId()).orElseThrow().getBirthDate()).isEqualTo(LocalDate.of(1999, 7, 4));
 
-        // Moving it to this month would give the birthday gift on demand (and get around the age rating).
         mvc.perform(post("/member/profile").with(csrf()).cookie(authCookie(member))
                         .param("fullName", "Tên mới").param("birthDate", "1999-01-04"))
                 .andExpect(redirectedUrl("/member"));

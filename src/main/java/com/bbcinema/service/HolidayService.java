@@ -16,11 +16,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Public holidays. Shows starting on a holiday are sold at the holiday prices. Since a showtime's
- * prices are fixed into its seats when it is created, adding or removing a holiday re-prices the
- * free seats of the showtimes already scheduled on that date.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -32,7 +27,6 @@ public class HolidayService {
     private final PricingService pricingService;
     private final Clock clock;
 
-    /** The result of adding or removing a holiday: the holiday and how many free seats got a new price. */
     public record Change(Holiday holiday, int repricedSeats) {
     }
 
@@ -41,14 +35,12 @@ public class HolidayService {
         return holidayRepository.findAllByOrderByDateAsc();
     }
 
-    /** Holidays from today to {@code months} months ahead. */
     @Transactional(readOnly = true)
     public List<Holiday> upcoming(int months) {
         LocalDate today = LocalDate.now(clock);
         return holidayRepository.findByDateBetweenOrderByDateAsc(today, today.plusMonths(months));
     }
 
-    /** Holiday dates among {@code dates}, for marking them on a date strip. */
     @Transactional(readOnly = true)
     public Set<LocalDate> holidayDatesIn(List<LocalDate> dates) {
         if (dates.isEmpty()) {
@@ -63,11 +55,6 @@ public class HolidayService {
         return result;
     }
 
-    /**
-     * Adds a holiday, then re-prices the free seats of that day's showtimes that have not started.
-     * Not one transaction on purpose: the holiday is committed first, so the re-pricing (one short
-     * transaction per showtime) sees it.
-     */
     public Change add(LocalDate date, String name) {
         if (date == null) {
             throw new BusinessException("Vui lòng chọn ngày");
@@ -91,7 +78,6 @@ public class HolidayService {
         return new Change(holiday, repriced);
     }
 
-    /** Removes a holiday, then re-prices the free seats of that day's showtimes (see {@link #add}). */
     public Change delete(Long id) {
         Holiday holiday = holidayRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy ngày lễ #" + id));

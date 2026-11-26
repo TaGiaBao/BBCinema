@@ -16,7 +16,6 @@ public interface HolidayRepository extends JpaRepository<Holiday, Long> {
 
     List<Holiday> findAllByOrderByDateAsc();
 
-    /** Holidays from {@code from} to {@code to}, both included. */
     List<Holiday> findByDateBetweenOrderByDateAsc(LocalDate from, LocalDate to);
 
     @Query("select h.date from Holiday h where h.date >= :from order by h.date")

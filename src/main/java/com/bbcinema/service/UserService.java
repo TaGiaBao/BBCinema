@@ -55,7 +55,6 @@ public class UserService {
         user.setBirthDate(form.getBirthDate());
         user.setPasswordHash(passwordEncoder.encode(form.getPassword()));
         user.setRole(Role.USER);
-        // Not confirmed yet: EmailVerificationService mails the link, and login waits for it.
         user.setEmailVerifiedAt(null);
         memberCodeService.assignIfMissing(user);
         return userRepository.save(user);
@@ -68,16 +67,11 @@ public class UserService {
         user.setFullName(fullName);
         user.setPasswordHash(passwordEncoder.encode(rawPassword));
         user.setRole(role);
-        // Accounts made by the cinema (staff, demo data) or vouched for by Google need no confirmation mail.
         user.setEmailVerifiedAt(LocalDateTime.now(clock));
-        memberCodeService.assignIfMissing(user); // members only; internal accounts get no code
+        memberCodeService.assignIfMissing(user);
         return userRepository.save(user);
     }
 
-    /**
-     * The general manager gives out an internal account (staff, counter manager or general manager).
-     * A counter manager must belong to a cinema; members sign up themselves.
-     */
     @Transactional
     public User createInternalAccount(String email, String fullName, String rawPassword, Role role, Long cinemaId) {
         if (role == null || !role.isInternal()) {
@@ -115,8 +109,6 @@ public class UserService {
         User user = getById(userId);
         user.setFullName(form.getFullName().trim());
         user.setPhone(TextUtil.blankToNull(form.getPhone()));
-        // Members may fill in a missing birth date once; after that only the cinema can change it, otherwise a member
-        // could move it to get the birthday gift on demand or pass the age check for T13/T16/T18 films.
         if (user.getBirthDate() == null) {
             user.setBirthDate(form.getBirthDate());
         }
@@ -146,7 +138,6 @@ public class UserService {
         return userRepository.search(TextUtil.blankToNull(keyword), role, pageable);
     }
 
-    /** Admin action: change role, cinema, or lock/unlock. An admin cannot lock or demote their own account. */
     @Transactional
     public void updateByAdmin(Long adminId, Long userId, Role role, boolean enabled) {
         updateByAdmin(adminId, userId, role, enabled, getById(userId).getCinema() == null ? null : getById(userId).getCinema().getId());
@@ -161,7 +152,7 @@ public class UserService {
         user.setCinema(cinemaFor(role, cinemaId));
         user.setRole(role);
         user.setEnabled(enabled);
-        memberCodeService.assignIfMissing(user); // an account turned into a member gets its code now
+        memberCodeService.assignIfMissing(user);
     }
 
     public long countMembers() {

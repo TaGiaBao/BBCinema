@@ -50,6 +50,5 @@ public class MovieForm {
 
     private List<Long> genreIds = new ArrayList<>();
 
-    /** Current poster, shown in the edit form. */
     private String posterPath;
 }

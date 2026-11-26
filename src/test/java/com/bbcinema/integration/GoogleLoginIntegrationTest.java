@@ -14,7 +14,6 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
-/** Google sign-in rules. Google itself is not called; the button is off without GOOGLE_CLIENT_ID. */
 class GoogleLoginIntegrationTest extends IntegrationTestBase {
 
     @Autowired GoogleLoginService googleLoginService;

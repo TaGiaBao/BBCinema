@@ -13,7 +13,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** A booking changed by another action between loading and saving gives a flash message, not a 500 page. */
 class StaffConcurrentUpdateTest {
 
     private static final String MESSAGE = "Vé vừa được cập nhật bởi thao tác khác, vui lòng thử lại.";

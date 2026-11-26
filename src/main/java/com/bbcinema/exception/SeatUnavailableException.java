@@ -2,7 +2,6 @@ package com.bbcinema.exception;
 
 import java.util.List;
 
-/** Thrown when someone else has already held or bought one of the requested seats. */
 public class SeatUnavailableException extends BusinessException {
 
     private final List<String> seatLabels;

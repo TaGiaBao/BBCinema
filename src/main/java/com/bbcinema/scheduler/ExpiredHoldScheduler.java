@@ -6,7 +6,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Every 30 seconds, gives back the seats of bookings that were not paid in time. */
 @Slf4j
 @Component
 @RequiredArgsConstructor

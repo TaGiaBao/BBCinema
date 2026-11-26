@@ -10,7 +10,6 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Discount of one audience ticket type (HSSV, children, seniors), set by the general manager on /admin/prices. */
 @Entity
 @Table(name = "audience_discounts")
 @Getter
@@ -33,11 +32,9 @@ public class AudienceDiscount {
     @Column(name = "discount_type", nullable = false, length = 10)
     private DiscountType discountType = DiscountType.PERCENT;
 
-    /** Percent (1-100) or amount in VND per seat, depending on {@link #discountType}. */
     @Column(name = "discount_value", nullable = false, precision = 12, scale = 0)
     private BigDecimal discountValue = BigDecimal.ZERO;
 
-    /** Whether the type can also be sold for showtimes on a public holiday. */
     @Column(name = "on_holidays", nullable = false)
     private boolean onHolidays = false;
 

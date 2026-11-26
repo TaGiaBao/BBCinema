@@ -8,10 +8,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-/**
- * Members who signed up before member codes existed get one at start-up, so staff can find them at the counter
- * straight away. Members created later get theirs at sign-up; the member page also fills a missing one.
- */
 @Slf4j
 @Component
 @Order(2)
@@ -25,7 +21,6 @@ public class MemberCodeBackfill implements ApplicationRunner {
         try {
             memberCodeService.backfillMissing();
         } catch (RuntimeException e) {
-            // Not worth stopping the cinema for: a member without a code gets one when opening the member page.
             log.warn("Member code backfill failed, will retry on the next start: {}", e.getMessage());
         }
     }

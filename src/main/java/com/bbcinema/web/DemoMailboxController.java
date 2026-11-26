@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
-/** /demo/mailbox: the e-mails the app sent, for demos without a mail account. 404 when the mailbox is off. */
 @Controller
 @RequiredArgsConstructor
 public class DemoMailboxController {
@@ -28,7 +27,6 @@ public class DemoMailboxController {
         return "demo/mailbox";
     }
 
-    /** The mail itself, shown in an iframe so its styles do not mix with the page. */
     @GetMapping(value = "/demo/mailbox/{id}", produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> show(@PathVariable long id) {
         requireEnabled();

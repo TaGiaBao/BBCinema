@@ -18,7 +18,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Member area: profile, password, ticket history and reward points. */
 @Controller
 @RequestMapping("/member")
 @RequiredArgsConstructor
@@ -42,10 +41,6 @@ public class MemberController {
         return "member/profile";
     }
 
-    /**
-     * The member's own QR code for the counter. It holds only the member code (no link, no token) and is built
-     * from the signed-in account, so nobody can ask for another member's code. Internal accounts have none.
-     */
     @GetMapping(value = "/qr.png", produces = org.springframework.http.MediaType.IMAGE_PNG_VALUE)
     @ResponseBody
     public org.springframework.http.ResponseEntity<byte[]> memberQr(@AuthenticationPrincipal AppUserPrincipal principal) {
@@ -115,10 +110,9 @@ public class MemberController {
 
     private void addCommon(Model model, User user, String tab) {
         if ("profile".equals(tab)) {
-            // Members who joined before member codes existed get theirs the first time they open this page.
             String code = memberCodeService.ensureCode(user.getId());
             if (code != null && user.getMemberCode() == null) {
-                user.setMemberCode(code); // same value as the row now holds, should this copy be saved later
+                user.setMemberCode(code);
             }
             model.addAttribute("memberCode", code);
         }

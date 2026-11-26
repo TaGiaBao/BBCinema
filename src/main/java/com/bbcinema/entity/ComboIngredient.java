@@ -7,7 +7,6 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
-/** What one portion of a combo takes from the stock, e.g. Combo Solo = 0.15 kg corn + 1 cup + 1 can. */
 @Entity
 @Table(name = "combo_ingredients", uniqueConstraints = @UniqueConstraint(columnNames = {"combo_id", "item_id"}))
 @Getter

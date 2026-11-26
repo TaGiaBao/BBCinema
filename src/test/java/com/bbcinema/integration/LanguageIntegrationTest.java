@@ -9,7 +9,6 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** The customer site in Vietnamese (default) and English (?lang=en, kept in the BB_LANG cookie). */
 class LanguageIntegrationTest extends IntegrationTestBase {
 
     private static final Cookie ENGLISH = new Cookie("BB_LANG", "en");

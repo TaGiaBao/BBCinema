@@ -109,11 +109,9 @@ class MemberCodeServiceTest {
     void backfillRetriesOnAUniqueClashAndSkipsMembersAlreadyFilled() {
         codes.addAll(List.of("BBAAAAAAAA", "BBBBBBBBBB", "BBCCCCCCCC"));
         when(userRepository.findIdsByRoleWithoutMemberCode(Role.USER)).thenReturn(List.of(1L, 2L));
-        // Member 1: someone took BBAAAAAAAA between the check and the update; the next code works.
         when(userRepository.setMemberCodeIfMissing(1L, "BBAAAAAAAA"))
                 .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk_users_member_code"));
         when(userRepository.setMemberCodeIfMissing(1L, "BBBBBBBBBB")).thenReturn(1);
-        // Member 2 got a code elsewhere meanwhile: 0 rows, nothing to count.
         when(userRepository.setMemberCodeIfMissing(2L, "BBCCCCCCCC")).thenReturn(0);
 
         assertThat(service.backfillMissing()).isEqualTo(1);
@@ -139,14 +137,12 @@ class MemberCodeServiceTest {
         assertThat(user.getMemberCode()).isEqualTo("BBZZZZZZZZ");
         verify(userRepository, never()).save(any());
 
-        // Filled by another request meanwhile: read back what is stored.
         User other = member(2);
         when(userRepository.findById(2L)).thenReturn(Optional.of(other));
         when(userRepository.setMemberCodeIfMissing(eq(2L), anyString())).thenReturn(0);
         when(userRepository.findMemberCodeById(2L)).thenReturn("BBOTHER222");
         assertThat(service.ensureCode(2L)).isEqualTo("BBOTHER222");
 
-        // A former member now on staff keeps no usable code (no QR, no profile card).
         User staff = member(3);
         staff.setRole(Role.STAFF);
         staff.setMemberCode("BBOLDCODE2");
@@ -167,13 +163,13 @@ class MemberCodeServiceTest {
         assertThat(card.maskedPhone()).isEqualTo("09xx xxx 567");
         assertThat(card.tier()).isEqualTo("STANDARD");
         assertThat(card.discountPercent()).isZero();
-        assertThat(card.age()).isEqualTo(26); // born 2000-01-01, today 2026-11-19
+        assertThat(card.age()).isEqualTo(26);
     }
 
     @Test
     void ageIsWorkedOutOnTheShowtimeDate() {
         User user = member(1);
-        user.setBirthDate(LocalDate.of(2010, 11, 25)); // 15 today (2026-11-19), 16 on the 25th
+        user.setBirthDate(LocalDate.of(2010, 11, 25));
         user.setMemberCode("BB7KQ2MXPA");
         when(userRepository.findByMemberCode("BB7KQ2MXPA")).thenReturn(Optional.of(user));
         assertThat(service.lookupForCounter("BB7KQ2MXPA", null).age()).isEqualTo(15);
@@ -232,7 +228,7 @@ class MemberCodeServiceTest {
         assertThatThrownBy(() -> service.findForCounter("090 123 4567"))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("mã thành viên");
 
-        b.setEnabled(false); // a locked account does not count
+        b.setEnabled(false);
         assertThat(service.findForCounter("0901234567").user()).isSameAs(a);
     }
 

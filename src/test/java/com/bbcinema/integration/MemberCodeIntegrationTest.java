@@ -29,7 +29,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Member codes: given at sign-up, shown on the member page, looked up at the counter and used for counter sales. */
 class MemberCodeIntegrationTest extends IntegrationTestBase {
 
     private static final String CODE_PATTERN = "BB[A-HJKMNP-Z2-9]{8}";
@@ -47,7 +46,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         return userRepository.findById(user.getId()).orElseThrow();
     }
 
-    /** A member with a phone number who spent 1,200,000đ this year: SILVER, 5% off. */
     private User silverMember() {
         User member = member(30);
         member.setPhone(uniquePhone());
@@ -71,8 +69,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         return location.substring(location.lastIndexOf('/') + 1);
     }
 
-    // ------------------------------------------------------------------ codes
-
     @Test
     void membersGetACodeAndInternalAccountsDoNot() {
         User member = member(20);
@@ -80,7 +76,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         for (Role role : List.of(Role.STAFF, Role.MANAGER, Role.ADMIN)) {
             assertThat(account(role).getMemberCode()).isNull();
         }
-        // Codes are random, not counters: two members in a row share no visible sequence.
         assertThat(member(20).getMemberCode()).isNotEqualTo(member.getMemberCode());
     }
 
@@ -104,8 +99,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         assertThat(reload(staff).getMemberCode()).isNull();
         assertThat(memberCodeService.backfillMissing()).isZero();
     }
-
-    // ------------------------------------------------------------------ member page
 
     @Test
     void memberPageShowsOwnCodeAndQr() throws Exception {
@@ -144,11 +137,8 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
     @Test
     void qrIsOnlyForTheSignedInMember() throws Exception {
         mvc.perform(get("/member/qr.png")).andExpect(status().is3xxRedirection());
-        // Internal accounts have no member code, so no QR.
         mvc.perform(get("/member/qr.png").cookie(authCookie(account(Role.ADMIN)))).andExpect(status().isNotFound());
     }
-
-    // ------------------------------------------------------------------ counter lookup
 
     @Test
     void staffFindMemberByCodeWithOnlyWhatTheyNeed() throws Exception {
@@ -186,7 +176,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         mvc.perform(post("/staff/members/lookup").with(csrf()).cookie(staff).param("q", member.getPhone()))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message", containsString("mã thành viên")));
-        // The member code still works.
         mvc.perform(post("/staff/members/lookup").with(csrf()).cookie(staff).param("q", member.getMemberCode()))
                 .andExpect(status().isOk());
     }
@@ -220,8 +209,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         mvc.perform(post("/staff/members/lookup").with(csrf()).cookie(authCookie(member(30))).param("q", member.getMemberCode()))
                 .andExpect(status().isForbidden());
     }
-
-    // ------------------------------------------------------------------ counter sale
 
     @Test
     void cashSaleWithMemberGivesTierDiscountPointsAndHistory() throws Exception {
@@ -265,7 +252,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         assertThat(sold.getPointsEarned()).isEqualTo(earned);
         assertThat(reload(member).getPoints()).isEqualTo(pointsBefore + earned);
 
-        // The till counts what the customer really paid (the discounted total).
         var cash = paymentRepository.findByTransactionRef("CASH-" + sold.getCode()).orElseThrow();
         assertThat(cash.getAmount()).isEqualByComparingTo(sold.getTotalAmount());
         assertThat(cash.getChangeAmount()).isEqualByComparingTo(BigDecimal.valueOf(500_000).subtract(sold.getTotalAmount()));
@@ -294,7 +280,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         BigDecimal price = showtimeSeatRepository.findById(seats.get(0)).orElseThrow().getPrice();
         BigDecimal discounted = price.subtract(membershipService.discountOn(MemberTier.SILVER, price));
 
-        // The POS slip must match the member price, not the full price.
         mvc.perform(post("/staff/sell/" + st.getId()).with(csrf()).cookie(staff)
                         .param("showtimeSeatIds", seats.get(0).toString()).param("paymentMethod", "CARD")
                         .param("cardApprovalCode", "AB12CD").param("amountReceived", price.toBigInteger().toString())
@@ -318,7 +303,7 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         String code = codeFromRedirect(transfer);
         Booking pending = bookingRepository.findDetailedByCode(code).orElseThrow();
         assertThat(pending.getUser().getId()).isEqualTo(member.getId());
-        assertThat(pending.getPointsEarned()).isZero(); // points only once the money is in
+        assertThat(pending.getPointsEarned()).isZero();
         int before = reload(member).getPoints();
 
         bookingService.confirmBankTransfer(code, pending.getTotalAmount(), "FT123");
@@ -361,7 +346,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         User unverified = member(30);
         unverified.setEmailVerifiedAt(null);
         userRepository.save(unverified);
-        // A former member moved to the staff keeps the old code in the database; it must not work any more.
         User formerMember = member(30);
         formerMember.setRole(Role.STAFF);
         userRepository.save(formerMember);
@@ -377,7 +361,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
                     .andExpect(redirectedUrl("/staff/sell/" + st.getId()))
                     .andExpect(flash().attribute("error", containsString("Tài khoản thành viên không hợp lệ")));
         }
-        // The old id-based field is ignored: the sale goes through without a member.
         String location = mvc.perform(post("/staff/sell/" + st.getId()).with(csrf()).cookie(staff)
                         .param("showtimeSeatIds", seat.toString())
                         .param("paymentMethod", "CASH").param("amountReceived", "500000")
@@ -405,7 +388,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
     void lookupGivesTheAgeOnTheShowtimeDate() throws Exception {
         User member = member(30);
         Showtime st = showtimeTomorrow();
-        // Turns 16 tomorrow: 15 today, 16 on the day of the film.
         member.setBirthDate(st.getStartTime().toLocalDate().minusYears(16));
         userRepository.save(member);
         Cookie staff = authCookie(staffOnShift());
@@ -430,7 +412,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
                         .param("memberCode", member.getMemberCode()).param("memberMatchedBy", "PHONE"))
                 .andExpect(redirectedUrl("/staff/sell/" + st.getId()))
                 .andExpect(flash().attribute("error", containsString("xác nhận họ tên")))
-                // The member stays attached for the retry, so the customer is not charged full price by mistake.
                 .andExpect(flash().attribute("keptMemberCode", member.getMemberCode()))
                 .andExpect(flash().attribute("keptMemberConfirmed", false))
                 .andExpect(flash().attribute("keptMemberMatchedBy", "PHONE"));
@@ -450,7 +431,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         Cookie staff = authCookie(staffOnShift());
         Showtime st = showtimeTomorrow();
         Long seat = freeSeats(st.getId(), 1).get(0);
-        // Not enough cash: the sale fails, the member stays attached.
         var flash = mvc.perform(post("/staff/sell/" + st.getId()).with(csrf()).cookie(staff)
                         .param("showtimeSeatIds", seat.toString())
                         .param("paymentMethod", "CASH").param("amountReceived", "1000")
@@ -468,9 +448,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("data-kept-confirmed=\"true\"")));
     }
 
-    // ------------------------------------------------------------------ counter tickets are view-only online
-
-    /** A ticket sold at the counter to the member, paid by transfer later (still pending) or in cash. */
     private Booking counterSale(User member, String method) throws Exception {
         User staffUser = account(Role.STAFF);
         openShift(staffUser, 500_000);
@@ -497,7 +474,6 @@ class MemberCodeIntegrationTest extends IntegrationTestBase {
         Booking pending = counterSale(member, "BANK_QR");
         String base = "/booking/" + pending.getCode();
 
-        // Viewing is fine: ticket page (without the cancel button), QR, payment status, history.
         mvc.perform(get("/booking/" + paid.getCode()).cookie(me))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("/booking/" + paid.getCode() + "/cancel"))));

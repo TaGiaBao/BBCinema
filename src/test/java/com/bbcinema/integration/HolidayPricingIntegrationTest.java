@@ -31,7 +31,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Public holidays: the admin list, holiday prices, and re-pricing the free seats of showtimes already scheduled. */
 class HolidayPricingIntegrationTest extends IntegrationTestBase {
 
     private static final BigDecimal HOLIDAY_STANDARD = BigDecimal.valueOf(77_000);
@@ -40,13 +39,11 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
     @Autowired HolidayRepository holidayRepository;
     @Autowired TicketPriceRepository ticketPriceRepository;
 
-    /** The test database is shared by all test classes: leave no holiday behind. */
     @AfterEach
     void removeHolidays() {
         holidayRepository.deleteAll();
     }
 
-    /** A Thursday far enough ahead that no other test schedules a show on it. */
     private LocalDate quietThursday() {
         LocalDate date = LocalDate.now().plusYears(3).plusWeeks(unique());
         while (date.getDayOfWeek() != DayOfWeek.THURSDAY) {
@@ -78,7 +75,6 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
         BigDecimal weekdayStandard = pricingService.priceFor(SeatType.STANDARD, ScreenFormat.TWO_D, date.atTime(19, 0));
         BigDecimal weekdayVip = pricingService.priceFor(SeatType.VIP, ScreenFormat.TWO_D, date.atTime(19, 0));
 
-        // One seat held by a member, one sold: they must keep the price the customer was shown.
         List<Long> free = freeSeats(st.getId(), 2);
         Booking held = bookingService.holdSeats(member(25).getId(), st.getId(), List.of(free.get(0)));
         ShowtimeSeat sold = seat(free.get(1));
@@ -102,11 +98,9 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
         assertThat(seat(free.get(0)).getStatus()).isEqualTo(SeatStatus.HELD);
         assertThat(seat(free.get(1)).getStatus()).isEqualTo(SeatStatus.BOOKED);
         assertThat(bookingRepository.findById(held.getId()).orElseThrow().getTicketAmount()).isEqualByComparingTo(heldTicketAmount);
-        // The next day is not a holiday.
         assertThat(seats(nextDay.getId())).allSatisfy(ss -> assertThat(ss.getPrice())
                 .isEqualByComparingTo(ss.getSeat().getType() == SeatType.VIP ? weekdayVip : weekdayStandard));
 
-        // A held seat that comes back on sale takes the holiday price of the other free seats.
         bookingService.cancel(held.getCode(), held.getUser().getId(), Role.USER);
         assertThat(seat(free.get(0)).getPrice()).isEqualByComparingTo(HOLIDAY_STANDARD);
 
@@ -117,7 +111,7 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
         assertThat(holidayRepository.existsByDate(date)).isFalse();
         for (ShowtimeSeat ss : seats(st.getId())) {
             if (ss.getId().equals(free.get(1))) {
-                assertThat(ss.getPrice()).isEqualByComparingTo(weekdayStandard); // sold seat never changes
+                assertThat(ss.getPrice()).isEqualByComparingTo(weekdayStandard);
             } else {
                 assertThat(ss.getPrice()).isEqualByComparingTo(ss.getSeat().getType() == SeatType.VIP ? weekdayVip : weekdayStandard);
             }
@@ -184,7 +178,7 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
         ticketPriceRepository.findBySeatTypeAndFormatAndDayTypeAndTimeSlot(SeatType.STANDARD, ScreenFormat.THREE_D, DayType.HOLIDAY, TimeSlot.BEFORE_17)
                 .ifPresent(ticketPriceRepository::delete);
         LocalDate date = quietThursday();
-        Showtime st = showtime(AgeRating.P, date.atTime(10, 0)); // 2D, before 17h
+        Showtime st = showtime(AgeRating.P, date.atTime(10, 0));
         holidayRepository.save(new Holiday(date, "Ngày lễ thử"));
         Cookie admin = authCookie(account(Role.ADMIN));
         String page = mvc.perform(get("/admin/prices").cookie(admin)).andExpect(status().isOk())
@@ -200,7 +194,6 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
         assertThat(ticketPriceRepository.findBySeatTypeAndFormatAndDayTypeAndTimeSlot(
                 SeatType.STANDARD, ScreenFormat.THREE_D, DayType.HOLIDAY, TimeSlot.BEFORE_17).orElseThrow().getPrice())
                 .isEqualByComparingTo("123000");
-        // The upcoming holiday show already scheduled is re-priced with the new holiday price.
         assertThat(seats(st.getId()).stream().filter(ss -> ss.getSeat().getType() == SeatType.STANDARD))
                 .allSatisfy(ss -> assertThat(ss.getPrice()).isEqualByComparingTo("71000"));
 
@@ -247,7 +240,6 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
         List<Long> free = freeSeats(st.getId(), 2);
         Booking expired = bookingService.holdSeats(member(25).getId(), st.getId(), List.of(free.get(0)));
         Booking active = bookingService.holdSeats(member(26).getId(), st.getId(), List.of(free.get(1)));
-        // The hold ran out a minute ago, but the cleanup job has not released it yet.
         ShowtimeSeat expiredSeat = seat(free.get(0));
         expiredSeat.setHoldExpiresAt(LocalDateTime.now().minusMinutes(1));
         showtimeSeatRepository.save(expiredSeat);
@@ -261,9 +253,9 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
                         .param("date", date.toString()).param("name", "Ngày lễ thử"))
                 .andExpect(flash().attribute("success", containsString("cho 11 ghế còn trống")));
 
-        assertThat(seat(free.get(0)).getPrice()).isEqualByComparingTo(HOLIDAY_STANDARD); // a customer can pick it now
+        assertThat(seat(free.get(0)).getPrice()).isEqualByComparingTo(HOLIDAY_STANDARD);
         assertThat(seat(free.get(0)).getStatus()).isEqualTo(SeatStatus.HELD);
-        assertThat(seat(free.get(1)).getPrice()).isEqualByComparingTo(weekdayStandard); // still really held
+        assertThat(seat(free.get(1)).getPrice()).isEqualByComparingTo(weekdayStandard);
         assertThat(bookingRepository.findById(active.getId()).orElseThrow().getTicketAmount()).isEqualByComparingTo(weekdayStandard);
     }
 
@@ -291,7 +283,6 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
         assertThat(seats(st.getId())).filteredOn(ss -> ss.getSeat().getType() == SeatType.VIP)
                 .allSatisfy(ss -> assertThat(ss.getPrice()).isEqualByComparingTo(HOLIDAY_VIP));
 
-        // An empty weekday or weekend price is still refused, and nothing is saved.
         TicketPrice weekday = ticketPriceRepository.findBySeatTypeAndFormatAndDayTypeAndTimeSlot(
                 SeatType.STANDARD, ScreenFormat.TWO_D, DayType.WEEKDAY, TimeSlot.FROM_17).orElseThrow();
         mvc.perform(post("/admin/prices").with(csrf()).cookie(admin).param("price_" + weekday.getId(), " "))
@@ -324,9 +315,6 @@ class HolidayPricingIntegrationTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("Suất đã bắt đầu không đổi giá.")));
     }
 
-    // ------------------------------------------------------------------ a seat coming back on sale
-
-    /** Holds a seat, then gives it an old price, as if its showtime was re-priced while it was held. */
     private Booking holdAtOldPrice(Showtime st, Long seatId, BigDecimal oldPrice) {
         Booking booking = bookingService.holdSeats(member(30).getId(), st.getId(), List.of(seatId));
         ShowtimeSeat held = seat(seatId);

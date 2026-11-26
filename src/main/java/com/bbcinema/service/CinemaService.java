@@ -31,10 +31,6 @@ public class CinemaService {
         return cinemaRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy rạp"));
     }
 
-    /**
-     * Resolves the cinema the visitor picked (stored in a cookie). Falls back to the first
-     * active cinema when the cookie is missing or points to a closed cinema.
-     */
     public Optional<Cinema> resolveSelected(Long cinemaId) {
         List<Cinema> active = findActive();
         if (cinemaId != null) {

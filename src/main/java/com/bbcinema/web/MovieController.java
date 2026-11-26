@@ -70,7 +70,6 @@ public class MovieController {
         return "movies/detail";
     }
 
-    /** A member rates the movie (creates or updates their review). */
     @PostMapping("/{slug}/reviews")
     public String review(@PathVariable String slug, @RequestParam int rating,
                          @RequestParam(required = false) String comment,

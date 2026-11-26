@@ -113,7 +113,6 @@ class ApiIntegrationTest extends IntegrationTestBase {
         Booking paid = bookingService.holdSeats(buyer.getId(), st.getId(), List.of(seats.get(1)));
         bookingService.payWithMock(paid.getCode(), buyer.getId());
 
-        // The seat map page polls this endpoint anonymously.
         String body = mvc.perform(get("/api/showtimes/" + st.getId() + "/seats"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();

@@ -20,7 +20,6 @@ import java.time.format.DateTimeFormatter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The birthday e-mail, read from the demo mailbox (real mail stays off in tests). */
 @TestPropertySource(properties = "app.demo-mailbox=true")
 class BirthdayMailIntegrationTest extends IntegrationTestBase {
 
@@ -58,7 +57,7 @@ class BirthdayMailIntegrationTest extends IntegrationTestBase {
         for (int i = 0; i < 100 && mail == null; i++) {
             mail = mailbox.all().stream().filter(m -> m.to().equals(member.getEmail())).findFirst().orElse(null);
             if (mail == null) {
-                Thread.sleep(50); // the listener runs in the background, after the commit
+                Thread.sleep(50);
             }
         }
         assertThat(mail).as("birthday mail in the demo mailbox").isNotNull();

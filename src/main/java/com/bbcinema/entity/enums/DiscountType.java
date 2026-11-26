@@ -1,6 +1,5 @@
 package com.bbcinema.entity.enums;
 
-/** How a gift discount is given: a percent of the order (optionally capped) or a fixed amount in VND. */
 public enum DiscountType {
     PERCENT("Giảm theo %"),
     AMOUNT("Giảm số tiền cố định");

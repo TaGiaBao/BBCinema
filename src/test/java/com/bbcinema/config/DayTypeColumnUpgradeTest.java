@@ -11,10 +11,8 @@ import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Widening ticket_prices.day_type on a dev database created by Hibernate before holiday prices existed. */
 class DayTypeColumnUpgradeTest {
 
-    /** The table as Hibernate 6 created it before HOLIDAY was added to DayType. */
     private static final String OLD_TABLE = """
             create table ticket_prices (
                 price decimal(12,0) not null, id bigint not null auto_increment,
@@ -49,14 +47,13 @@ class DayTypeColumnUpgradeTest {
         try (Connection connection = ds.getConnection(); Statement statement = connection.createStatement();
              ResultSet rs = statement.executeQuery("select day_type from ticket_prices order by id")) {
             assertThat(rs.next()).isTrue();
-            assertThat(rs.getString(1)).isEqualTo("WEEKEND"); // existing rows kept
+            assertThat(rs.getString(1)).isEqualTo("WEEKEND");
             assertThat(rs.next()).isTrue();
             assertThat(rs.getString(1)).isEqualTo("HOLIDAY");
         }
         assertThatThrownBy(() -> execute(ds, "insert into ticket_prices (price, day_type, format, seat_type, time_slot) "
                 + "values (1, 'OTHER', 'TWO_D', 'STANDARD', 'FROM_17')")).isInstanceOf(SQLException.class);
 
-        // Second start: nothing to do, nothing breaks.
         upgrade.upgrade();
         execute(ds, INSERT_HOLIDAY.replace("99000", "98000"));
     }
@@ -83,7 +80,7 @@ class DayTypeColumnUpgradeTest {
     @Test
     void leavesAVarcharColumnAndAMissingTableAlone() throws Exception {
         DriverManagerDataSource ds = dataSource("jdbc:h2:mem:daytype-varchar;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
-        assertThat(new DayTypeColumnUpgrade(ds).upgrade()).isFalse(); // no table yet
+        assertThat(new DayTypeColumnUpgrade(ds).upgrade()).isFalse();
 
         execute(ds, "create table ticket_prices (id bigint primary key, day_type varchar(20) not null)");
         assertThat(new DayTypeColumnUpgrade(ds).upgrade()).isFalse();

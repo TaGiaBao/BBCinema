@@ -20,7 +20,6 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             """)
     List<Review> findVisible(Long movieId, Pageable pageable);
 
-    /** {average, count} of the visible ratings of a movie. */
     @Query("select avg(r.rating), count(r) from Review r where r.movie.id = :movieId and r.hidden = false")
     List<Object[]> stats(Long movieId);
 

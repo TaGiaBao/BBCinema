@@ -19,7 +19,6 @@ public interface StockRequestRepository extends JpaRepository<StockRequest, Long
 
     long countByStatus(StockRequestStatus status);
 
-    /** Stock on hand of one cinema: the sum of approved goods-received notes, per item id. */
     @Query("select l.item.id, sum(l.quantity) from StockRequestLine l where l.request.cinema.id = :cinemaId "
             + "and l.request.status = com.bbcinema.entity.enums.StockRequestStatus.APPROVED group by l.item.id")
     List<Object[]> stockOf(@Param("cinemaId") Long cinemaId);

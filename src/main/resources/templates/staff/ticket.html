@@ -17,7 +17,6 @@
             <div class="mt-2">Ghế: <strong class="fs-5" th:text="${booking.seatLabels}">A1</strong></div>
             <div class="small" th:each="c : ${booking.combos}" th:text="${c.quantity} + ' × ' + ${c.combo.name}">Combo</div>
             <hr>
-            <!-- Counter sales: ticket type and price of each seat, so the customer can check what they were charged. -->
             <th:block th:if="${booking.channel.name() == 'COUNTER'}">
                 <div class="summary-row small" th:each="ss : ${booking.sortedSeats}" data-role="ticket-seat-line">
                     <span th:text="${ss.seat.label} + ' · ' + ${ss.seat.type.label} + ' · ' + ${ss.ticketType.label}">A1 · Ghế thường · Người lớn</span>
@@ -30,7 +29,6 @@
             </th:block>
             <th:block th:if="${booking.user != null}">
                 <div class="summary-row small" data-role="ticket-member"><span>Thành viên</span>
-                    <!-- Printed paper: the member code is masked so a lost ticket cannot be used to claim the member's prices. -->
                     <span th:text="${booking.user.fullName} + (${booking.user.memberCode != null} ? ' · ' + ${@memberCodeService.maskCode(booking.user.memberCode)} : '')">Tên · BB•••••XPA</span></div>
                 <div class="summary-row small" th:if="${booking.tierDiscount.signum() > 0}" data-role="ticket-tier-discount">
                     <span th:text="'Giảm hạng ' + ${booking.memberTier != null ? booking.memberTier.label : ''}">Giảm hạng Bạc</span>

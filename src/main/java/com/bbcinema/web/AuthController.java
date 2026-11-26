@@ -27,10 +27,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/**
- * Login and registration pages. A successful login stores the JWT in an HttpOnly cookie.
- * Members sign in at /login; staff and admins use the separate internal login page.
- */
 @Controller
 @RequiredArgsConstructor
 public class AuthController {
@@ -75,7 +71,6 @@ public class AuthController {
         return "auth/login";
     }
 
-    /** Customer login: only members (USER) may sign in here. */
     @PostMapping("/login")
     public String login(@RequestParam String email,
                         @RequestParam String password,
@@ -105,7 +100,6 @@ public class AuthController {
         return "auth/internal-login";
     }
 
-    /** Staff and admin login: customer accounts are refused. */
     @PostMapping(INTERNAL_LOGIN)
     public String internalLogin(@RequestParam String email,
                                 @RequestParam String password,
@@ -115,7 +109,6 @@ public class AuthController {
                                 Model model) {
         LoginResult result = signIn(email, password, true, request, response);
         AppUserPrincipal user = result.user();
-        // Every attempt at the internal door is logged, the failed ones too (guessing, a customer trying it).
         auditService.record(new AuditService.Entry(user == null ? null : user.getId(),
                 user == null ? email : user.getEmail(), user == null ? null : user.getRole(), "Đăng nhập nội bộ",
                 null, result.error(), user != null, request.getMethod(), request.getRequestURI(), clientIp.of(request)));
@@ -128,8 +121,6 @@ public class AuthController {
         return "auth/internal-login";
     }
 
-    // ---------- forgot password
-
     @GetMapping("/forgot-password")
     public String forgotPasswordPage() {
         return "auth/forgot-password";
@@ -138,7 +129,6 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public String forgotPassword(@RequestParam String email, Model model) {
         passwordResetService.requestReset(email);
-        // Same answer whether or not the address has an account.
         model.addAttribute("sent", true);
         model.addAttribute("email", email);
         return "auth/forgot-password";
@@ -188,7 +178,6 @@ public class AuthController {
             binding.reject("register", e.getMessage());
             return "auth/register";
         }
-        // The account works once the member opens the link mailed to them: tickets will be sent to this address.
         emailVerificationService.sendLink(user.getId());
         redirect.addFlashAttribute("email", user.getEmail());
         return "redirect:/register/check-email";
@@ -214,7 +203,6 @@ public class AuthController {
     @PostMapping("/verify-email/resend")
     public String resendVerification(@RequestParam String email, RedirectAttributes redirect) {
         emailVerificationService.resend(email);
-        // Same answer whether or not the address has an unconfirmed account.
         redirect.addFlashAttribute("email", email.trim());
         redirect.addFlashAttribute("resent", true);
         return "redirect:/register/check-email";
@@ -226,12 +214,6 @@ public class AuthController {
         }
     }
 
-    /**
-     * Checks the password, then that the account belongs to the area it signs in to.
-     * The cookie is written only when both checks pass. After too many failures for the account or the client
-     * address, every attempt is refused for a while without even checking the password; the attempt is reserved
-     * before the check, so parallel requests cannot get more guesses than the limit.
-     */
     private LoginResult signIn(String email, String password, boolean internalArea,
                                HttpServletRequest request, HttpServletResponse response) {
         LoginAttemptService.Attempt attempt;

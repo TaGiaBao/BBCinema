@@ -25,7 +25,6 @@ import java.time.temporal.ChronoUnit;
 @RequiredArgsConstructor
 public class AdminDashboardController {
 
-    /** Longest report, in days (both ends included): keeps one request from loading years of orders. */
     static final int MAX_DAYS = 366;
     static final String RANGE_TOO_LONG = "Khoảng thời gian tối đa 366 ngày";
     private static final int DEFAULT_DAYS = 14;
@@ -60,7 +59,6 @@ public class AdminDashboardController {
         return "admin/dashboard";
     }
 
-    /** The report on the page above as an Excel file, for the same date range. */
     @Audited("Xuất báo cáo doanh thu")
     @GetMapping("/revenue/export")
     public ResponseEntity<byte[]> export(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -80,14 +78,12 @@ public class AdminDashboardController {
                 .body(body);
     }
 
-    /** Date range of the report: up to today, the last 14 days by default. Check it with {@link #rangeError} first. */
     private LocalDate[] range(LocalDate from, LocalDate to) {
         LocalDate end = to == null ? LocalDate.now(clock) : to;
         LocalDate start = from == null ? end.minusDays(DEFAULT_DAYS - 1) : from;
         return new LocalDate[]{start, end};
     }
 
-    /** Why the requested range cannot be shown (start after end, or longer than 366 days), or null when it is fine. */
     private String rangeError(LocalDate from, LocalDate to) {
         LocalDate[] range = range(from, to);
         if (range[0].isAfter(range[1])) {

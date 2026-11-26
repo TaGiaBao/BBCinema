@@ -25,7 +25,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Renders the Thymeleaf pages with real data, so template mistakes fail the build. */
 class WebPagesIntegrationTest extends IntegrationTestBase {
 
     @Test
@@ -126,7 +125,6 @@ class WebPagesIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/staff/tickets/*"))
                 .andReturn().getResponse().getRedirectedUrl();
-        // The receipt shows what the customer gave and the change; the counter page sums the day's cash.
         mvc.perform(get(location).cookie(staff))
                 .andExpect(content().string(containsString("Khách đưa")))
                 .andExpect(content().string(containsString("500.000đ")))
@@ -155,7 +153,6 @@ class WebPagesIntegrationTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("/webjars/html5-qrcode/2.3.8/html5-qrcode.min.js")))
                 .andExpect(content().string(containsString("/js/checkin-scanner.js")))
                 .andExpect(content().string(containsString("data-current-code=\"" + sold.getCode() + "\"")))
-                // The confirm form must carry the CSRF token, otherwise the POST is refused.
                 .andExpect(content().string(containsString(
                         "action=\"/staff/checkin\" class=\"mt-3\"><input type=\"hidden\" name=\"_csrf\"")));
         mvc.perform(post("/staff/checkin").with(csrf()).cookie(cookie).param("code", sold.getCode()))
@@ -223,8 +220,6 @@ class WebPagesIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("= 2 × giá VIP (tự động)")))
                 .andReturn().getResponse().getContentAsString();
-        // Only standard and VIP prices have inputs: 2 formats x 3 day types x 2 time slots x 2 seat types.
-        // A holiday price not set yet has a "holiday_..." input instead of a "price_{id}" one.
         int inputs = page.split("name=\"price_", -1).length - 1 + page.split("name=\"holiday_", -1).length - 1;
         assertThat(inputs).isEqualTo(24);
         mvc.perform(get("/prices"))
@@ -259,7 +254,6 @@ class WebPagesIntegrationTest extends IntegrationTestBase {
         mvc.perform(get("/"))
                 .andExpect(content().string(containsString("Phim sắp chiếu bạn có thể thích")))
                 .andExpect(content().string(containsString("Phim sắp chiếu " + n)));
-        // On its own detail page the movie is not suggested to itself.
         String detail = mvc.perform(get("/movies/" + upcoming.getSlug())).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         int start = detail.indexOf("comingSoonPicksTitle");
@@ -292,10 +286,8 @@ class WebPagesIntegrationTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("/js/cinema-chooser.js")));
         mvc.perform(get("/").cookie(new Cookie("BB_CINEMA", cinema.getId().toString())))
                 .andExpect(content().string(not(containsString("id=\"cinemaChooser\""))));
-        // A cookie for a cinema that no longer exists counts as not chosen.
         mvc.perform(get("/").cookie(new Cookie("BB_CINEMA", "999999")))
                 .andExpect(content().string(containsString("id=\"cinemaChooser\"")));
-        // Never on the internal pages.
         mvc.perform(get("/staff").cookie(authCookie(staffOnShift())))
                 .andExpect(content().string(not(containsString("cinemaChooser"))));
         mvc.perform(get("/internal/login"))
@@ -345,7 +337,7 @@ class WebPagesIntegrationTest extends IntegrationTestBase {
 
     @Test
     void showtimeLanguageIsChosenByAdminAndShownToCustomers() throws Exception {
-        Showtime st = showtimeTomorrow(); // test movies have no language: subtitled by default
+        Showtime st = showtimeTomorrow();
         assertThat(st.getVersionLabel()).isEqualTo("2D Phụ đề");
         Cookie admin = authCookie(account(Role.ADMIN));
         String day = st.getStartTime().toLocalDate().plusDays(2).toString();
@@ -364,7 +356,6 @@ class WebPagesIntegrationTest extends IntegrationTestBase {
 
     @Test
     void notFoundPagesRenderWithTheLayout() throws Exception {
-        // The error view uses the site layout; it must get the header data too, or a 404 turns into a 500.
         mvc.perform(get("/movies/phim-khong-ton-tai-" + unique()))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("BBCinema")));

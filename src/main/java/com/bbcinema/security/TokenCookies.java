@@ -10,11 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 
-/**
- * Writes the login cookie (JWT, HttpOnly) after any kind of successful sign-in, and clears it on logout.
- * Both use the same attributes, so the browser really replaces the cookie. The Secure flag follows
- * app.security.cookie-secure (on in production, off for http://localhost).
- */
 @Component
 @RequiredArgsConstructor
 public class TokenCookies {
@@ -27,7 +22,6 @@ public class TokenCookies {
         write(response, jwtService.generateToken(user), Duration.ofSeconds(jwtService.getLifetimeSeconds()));
     }
 
-    /** Tells the browser to drop the login cookie. */
     public void clear(HttpServletResponse response) {
         write(response, "", Duration.ZERO);
     }

@@ -14,7 +14,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-/** Saves uploaded images (posters, combo pictures, banners) into the upload folder. */
 @Service
 public class FileStorageService {
 
@@ -31,10 +30,6 @@ public class FileStorageService {
         return root;
     }
 
-    /**
-     * Stores the image under {@code <upload dir>/<folder>/} with a random name and returns the
-     * public URL, e.g. {@code /uploads/posters/4f1c...png}. Returns null when no file was chosen.
-     */
     public String storeImage(MultipartFile file, String folder) {
         if (file == null || file.isEmpty()) {
             return null;

@@ -9,7 +9,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
-/** Turns service errors into friendly pages for the Thymeleaf part of the site. */
 @ControllerAdvice(basePackages = "com.bbcinema.web")
 @Order(1)
 @lombok.RequiredArgsConstructor

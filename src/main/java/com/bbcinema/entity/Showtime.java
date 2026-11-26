@@ -31,7 +31,6 @@ public class Showtime {
     @Column(name = "start_time", nullable = false)
     private LocalDateTime startTime;
 
-    /** Movie end plus cleaning time; used to stop two showtimes overlapping in one room. */
     @Column(name = "end_time", nullable = false)
     private LocalDateTime endTime;
 
@@ -39,8 +38,6 @@ public class Showtime {
     @Column(nullable = false, length = 10)
     private ScreenFormat format = ScreenFormat.TWO_D;
 
-    /** Special screenings (early premieres, midnight shows) are listed in their own tab. */
-    /** Subtitled, dubbed or Vietnamese. Null for showtimes made before this existed. */
     @Enumerated(EnumType.STRING)
     @Column(length = 12)
     private ShowLanguage language;
@@ -58,7 +55,6 @@ public class Showtime {
         return ShowLanguage.defaultFor(movie == null ? null : movie.getLanguage());
     }
 
-    /** What customers see next to the time, e.g. "2D Phụ đề". */
     public String getVersionLabel() {
         return format.getLabel() + " " + getLanguage().getLabel();
     }

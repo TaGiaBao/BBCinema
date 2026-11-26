@@ -12,7 +12,6 @@ import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V20 (audience tickets) applied with Flyway to a database already at V19 (H2 in MySQL mode). */
 class AudienceMigrationTest {
 
     private static final String URL = "jdbc:h2:mem:flyway-check-v20;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";

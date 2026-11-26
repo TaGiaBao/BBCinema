@@ -54,7 +54,6 @@ class PricingServiceTest {
 
     PricingService service;
 
-    /** "Now" for these tests: Friday 20/11/2026, 10:00. */
     static final Clock CLOCK = Clock.fixed(LocalDateTime.of(2026, 11, 20, 10, 0).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant(),
             ZoneId.of("Asia/Ho_Chi_Minh"));
 
@@ -119,7 +118,6 @@ class PricingServiceTest {
 
         service.ensureAllPricesExist(BigDecimal.valueOf(80_000));
 
-        // 2 formats x 2 day types x 2 time slots x 2 typed-in seat types (couple is derived)
         verify(repository, times(16)).save(any(TicketPrice.class));
         verify(repository, never()).save(argThat(p -> p.getSeatType() == SeatType.COUPLE));
     }
@@ -161,9 +159,7 @@ class PricingServiceTest {
         assertThat(oldCouple.getPrice()).isEqualByComparingTo("130000");
     }
 
-    // ------------------------------------------------------------------ holidays
-
-    private static final LocalDate NATIONAL_DAY = LocalDate.of(2027, 9, 2); // a Thursday
+    private static final LocalDate NATIONAL_DAY = LocalDate.of(2027, 9, 2);
 
     @Test
     void holidayOnAWeekdayUsesTheHolidayPrice() {
@@ -263,8 +259,6 @@ class PricingServiceTest {
 
         verify(repository, never()).save(argThat(p -> p.getDayType() == DayType.HOLIDAY));
     }
-
-    // ------------------------------------------------------------------ re-pricing only when holiday shows are affected
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 20);
 

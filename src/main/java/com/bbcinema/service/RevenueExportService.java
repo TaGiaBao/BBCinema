@@ -26,12 +26,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Builds the Excel (.xlsx) copy of the revenue report shown on the admin dashboard. The figures come from
- * {@link ReportService}, so the file shows exactly what the page shows: only bookings paid in the range and still
- * paid count as revenue. Orders refunded in the range (whenever they were paid) are listed on their own sheet and
- * are not added to the totals.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -39,7 +33,6 @@ public class RevenueExportService {
 
     public static final String CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-    /** IN lists are split into chunks of this size to stay well under database limits. */
     private static final int ID_CHUNK = 500;
 
     private final ReportService reportService;
@@ -48,19 +41,16 @@ public class RevenueExportService {
     private final ShowtimeSeatRepository showtimeSeatRepository;
     private final Clock clock;
 
-    /** File name of the export for this date range, e.g. doanh-thu_2026-11-01_2026-11-20.xlsx */
     public static String fileName(LocalDate from, LocalDate to) {
         return "doanh-thu_" + from + "_" + to + ".xlsx";
     }
 
-    /** The whole workbook as bytes, for the date range [from, to] (both days included). */
     public byte[] export(LocalDate from, LocalDate to) {
         DashboardStats stats = reportService.dashboard();
         List<DailyRevenue> daily = reportService.dailyRevenue(from, to);
         List<MovieRevenue> byMovie = reportService.revenueByMovie(from, to);
         LocalDateTime start = from.atStartOfDay();
         LocalDateTime end = to.plusDays(1).atStartOfDay();
-        // Revenue: paid in the range and still paid (as on the page). Refunds: refunded in the range.
         List<Booking> paid = bookingRepository.findPaidWithDetailsBetween(start, end);
         List<Booking> refunded = bookingRepository.findRefundedBetween(start, end);
         List<Long> ids = new ArrayList<>(paid.stream().map(Booking::getId).toList());
@@ -81,8 +71,6 @@ public class RevenueExportService {
             throw new UncheckedIOException("Could not build the revenue workbook", e);
         }
     }
-
-    // ---------- sheets
 
     private void summarySheet(Workbook wb, Styles st, LocalDate from, LocalDate to, DashboardStats stats,
                               List<DailyRevenue> daily, List<MovieRevenue> byMovie,
@@ -218,8 +206,6 @@ public class RevenueExportService {
         widths(sheet, 12, 18, 18, 26, 32, 18, 12, 18, 16, 16);
     }
 
-    // ---------- data helpers
-
     private Map<Long, List<Payment>> paymentsByBooking(List<Long> ids) {
         Map<Long, List<Payment>> result = new HashMap<>();
         for (List<Long> chunk : chunks(ids)) {
@@ -248,7 +234,6 @@ public class RevenueExportService {
         return chunks;
     }
 
-    /** Payment methods of a booking with the given status, e.g. "Tiền mặt"; empty when none is recorded. */
     private static String methods(List<Payment> payments, PaymentStatus status) {
         if (payments == null) {
             return "";
@@ -260,7 +245,6 @@ public class RevenueExportService {
                 .collect(Collectors.joining(", "));
     }
 
-    /** When the money was handed back: the refund time on the payment, else when the booking was cancelled. */
     private static LocalDateTime refundedAt(Booking booking, List<Payment> payments) {
         if (payments != null) {
             Optional<LocalDateTime> refunded = payments.stream()
@@ -281,8 +265,6 @@ public class RevenueExportService {
     private static BigDecimal sumByChannel(List<Booking> bookings, com.bbcinema.entity.enums.SalesChannel channel) {
         return sum(bookings.stream().filter(b -> b.getChannel() == channel).toList());
     }
-
-    // ---------- cell helpers
 
     private static void header(Sheet sheet, Styles st, String... titles) {
         Row row = sheet.createRow(0);
@@ -355,7 +337,6 @@ public class RevenueExportService {
         return r + 1;
     }
 
-    /** Cell styles shared by all sheets (a workbook may only hold a limited number of styles). */
     private static final class Styles {
         final CellStyle title;
         final CellStyle label;

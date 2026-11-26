@@ -4,7 +4,6 @@ import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Turns Vietnamese titles into URL friendly slugs, e.g. "Hành Tinh Cát" -> "hanh-tinh-cat". */
 public final class SlugUtil {
 
     private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");

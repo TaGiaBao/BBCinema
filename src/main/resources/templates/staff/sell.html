@@ -23,12 +23,9 @@
                                th:id="'combo_' + ${c.id}" th:name="'combo_' + ${c.id}" th:data-price="${c.price}">
                     </div>
                 </div>
-                <!-- A member shows their member code (QR or text) or gives their phone number: the sale is then
-                     attached to their account for the tier discount and points. The server re-checks the account. -->
                 <div class="panel" id="memberPanel"
                      th:attr="data-lookup-url=@{/staff/members/lookup},data-showtime-id=${showtime.id},data-min-age=${showtime.movie.ageRating.minAge},data-kept-code=${keptMemberCode},data-kept-confirmed=${keptMemberConfirmed},data-kept-matched-by=${keptMemberMatchedBy}">
                     <h2 class="h6"><i class="bi bi-person-badge"></i> Khách thành viên</h2>
-                    <!-- Only the member code goes back to the server, which resolves it again. -->
                     <input type="hidden" name="memberCode" value="" data-role="member-code-input">
                     <input type="hidden" name="memberConfirmed" value="false" data-role="member-confirmed-input">
                     <input type="hidden" name="memberMatchedBy" value="" data-role="member-matched-by-input">
@@ -53,7 +50,6 @@
                             </div>
                             <button class="btn btn-sm btn-outline-danger" type="button" data-role="member-clear">Bỏ chọn</button>
                         </div>
-                        <!-- Phone numbers are not verified: staff ask the customer's full name before using the account. -->
                         <div class="form-check mt-2 d-none" data-role="member-confirm-box">
                             <input class="form-check-input" type="checkbox" id="memberConfirm" data-role="member-confirm">
                             <label class="form-check-label small fw-semibold" for="memberConfirm">Khách đã xác nhận đúng họ tên</label>
@@ -62,8 +58,6 @@
                     </div>
                     <div class="small mt-2" data-role="member-status" role="status" aria-live="polite"></div>
                 </div>
-                <!-- Ticket type per seat (audience-tickets.js). Staff check a student card or ID before choosing a
-                     discounted type; the server applies the rules again and prices the sale. -->
                 <div class="panel" id="audiencePanel" data-discount="0" th:attr="data-kept-seats=${keptSeats}">
                     <h2 class="h6"><i class="bi bi-people"></i> Loại vé</h2>
                     <template id="audienceOptions">
@@ -95,8 +89,6 @@
                     <div class="summary-row fs-5"><span>Tổng phải trả</span><strong class="tabular text-danger" id="grandTotal">0đ</strong></div>
                     <div class="alert alert-warning small mt-2 mb-0" th:if="${showtime.movie.ageRating.minAge > 0}">
                         Kiểm tra giấy tờ: phim <strong th:text="${showtime.movie.ageRating.name()}">T16</strong>.</div>
-                    <!-- How the customer pays. Card: the cinema's POS terminal, staff type its approval code.
-                         Bank transfer: the next page shows a VietQR code for the customer to scan. -->
                     <fieldset class="mt-3 pay-methods">
                         <legend class="small fw-semibold mb-1">Hình thức thanh toán</legend>
                         <div class="form-check"><input class="form-check-input" type="radio" th:field="*{paymentMethod}" value="CASH" id="payCash">
@@ -116,8 +108,6 @@
                         <div class="form-check"><input class="form-check-input" type="radio" value="VNPAY" id="payVnpay" disabled>
                             <label class="form-check-label text-muted" for="payVnpay"><i class="bi bi-wallet2"></i> VNPay <span class="small">(chưa kết nối)</span></label></div>
                     </fieldset>
-                    <!-- Cash: the amount the customer hands over, with the change worked out at once.
-                         Card: the amount printed on the POS slip, which must equal the total. -->
                     <div class="mt-3 cash-box" data-role="amount-box">
                         <label class="small fw-semibold" for="amountReceived" data-role="amount-label">Khách đưa</label>
                         <div class="input-group">

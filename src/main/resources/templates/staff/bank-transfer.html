@@ -17,7 +17,6 @@
         <a th:href="@{/staff/sell/{id}(id=${booking.showtime.id})}">Bán lại</a>
     </div>
 
-    <!-- Polls the booking status and opens the printable ticket as soon as it is paid. -->
     <div class="panel" th:if="${booking.pending}"
          th:attr="data-status-url=@{/staff/bank-transfer/{c}/status(c=${booking.code})},data-ticket-url=@{/staff/tickets/{c}(c=${booking.code})}">
         <div class="row g-4 align-items-center">

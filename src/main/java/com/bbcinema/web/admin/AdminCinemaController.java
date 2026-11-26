@@ -21,7 +21,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 import java.util.Map;
 
-/** Cinemas, their rooms, and the seat layout editor. */
 @Controller
 @RequestMapping("/admin/cinemas")
 @RequiredArgsConstructor
@@ -98,7 +97,6 @@ public class AdminCinemaController {
         return "admin/cinemas/room";
     }
 
-    /** Saves the whole seat layout sent by the drag-and-drop editor (admin/cinemas/room.html). */
     @Audited("Sửa sơ đồ ghế")
     @PostMapping("/rooms/{id}/layout")
     @ResponseBody

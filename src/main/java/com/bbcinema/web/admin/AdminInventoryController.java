@@ -24,10 +24,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Snack-bar stock. Counter managers see their cinema's stock and enter goods-received notes; the general manager
- * sees every cinema, approves or rejects the notes and keeps the item list.
- */
 @Controller
 @RequestMapping("/admin/inventory")
 @RequiredArgsConstructor
@@ -57,7 +53,6 @@ public class AdminInventoryController {
         return "admin/inventory";
     }
 
-    /** Counter manager: a delivery for their cinema, sent to the general manager for approval. */
     @Audited("Gửi yêu cầu nhập kho")
     @PostMapping("/requests")
     public String request(@RequestParam Map<String, String> params, @AuthenticationPrincipal AppUserPrincipal viewer,
@@ -76,7 +71,6 @@ public class AdminInventoryController {
         return "redirect:/admin/inventory";
     }
 
-    /** General manager: approve or reject a pending note. */
     @Audited("Duyệt yêu cầu nhập kho")
     @PostMapping("/requests/{id}/review")
     public String review(@PathVariable Long id, @RequestParam String decision,
@@ -93,7 +87,6 @@ public class AdminInventoryController {
         }
     }
 
-    /** Reads prefix{itemId} fields as decimals ("0,5" or "0.5"); null when one is not a number. */
     static Map<Long, java.math.BigDecimal> quantities(Map<String, String> params, String prefix) {
         Map<Long, java.math.BigDecimal> quantities = new HashMap<>();
         for (Map.Entry<String, String> e : params.entrySet()) {
@@ -111,7 +104,6 @@ public class AdminInventoryController {
         return quantities;
     }
 
-    /** General manager: add an item to the stock list. */
     @Audited("Thêm mặt hàng kho")
     @PostMapping("/items")
     public String addItem(@RequestParam String name, @RequestParam String unit, RedirectAttributes redirect) {

@@ -17,7 +17,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Public, read-only data: cinemas, movies, showtimes, seat maps, prices and combos. */
 @Tag(name = "Catalog", description = "Dữ liệu công khai: rạp, phim, suất chiếu, giá vé")
 @RestController
 @RequestMapping("/api")

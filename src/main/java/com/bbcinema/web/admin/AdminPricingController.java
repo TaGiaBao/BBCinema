@@ -33,7 +33,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Ticket price table, public holidays and snack combos. */
 @Slf4j
 @Controller
 @RequestMapping("/admin")
@@ -65,7 +64,6 @@ public class AdminPricingController {
         try {
             params.forEach((key, value) -> {
                 if (key.startsWith("price_")) {
-                    // Empty: allowed only on a holiday price, which then goes back to the weekend price.
                     prices.put(Long.parseLong(key.substring(6)), value == null || value.isBlank() ? null : parsePrice(value));
                 } else if (key.startsWith(NEW_HOLIDAY_PREFIX) && value != null && !value.isBlank()) {
                     newHolidayPrices.put(holidayCell(key.substring(NEW_HOLIDAY_PREFIX.length())), parsePrice(value));
@@ -82,7 +80,6 @@ public class AdminPricingController {
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         } catch (DataIntegrityViolationException e) {
-            // e.g. a database created before holiday prices whose day_type column does not accept HOLIDAY yet
             log.warn("Saving the price table failed: {}", e.getMostSpecificCause().getMessage());
             redirect.addFlashAttribute("error", "Không lưu được bảng giá do cơ sở dữ liệu chưa được cập nhật. "
                     + "Vui lòng khởi động lại ứng dụng rồi thử lại.");
@@ -90,10 +87,6 @@ public class AdminPricingController {
         return "redirect:/admin/prices";
     }
 
-    /**
-     * Audience tickets (HSSV, children, seniors) sold at the counter. Fields per type T: enabled_T (checkbox),
-     * type_T (PERCENT/AMOUNT), value_T, holidays_T (checkbox).
-     */
     @Audited("Sửa giá vé HSSV, trẻ em, cao tuổi")
     @PostMapping("/prices/audience")
     public String saveAudience(@RequestParam Map<String, String> params, RedirectAttributes redirect) {
@@ -112,7 +105,7 @@ public class AdminPricingController {
             }
             audienceTicketService.save(settings);
             redirect.addFlashAttribute("success", "Đã lưu giá vé HSSV, trẻ em, người cao tuổi. Áp dụng ngay cho vé bán tại quầy.");
-        } catch (IllegalArgumentException e) { // also NumberFormatException
+        } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", "Mức giảm phải là số");
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
@@ -120,7 +113,6 @@ public class AdminPricingController {
         return "redirect:/admin/prices#audience";
     }
 
-    /** Name of the input for a holiday price not set yet: holiday_{SEAT}_{FORMAT}_{SLOT}, e.g. holiday_VIP_TWO_D_FROM_17. */
     static final String NEW_HOLIDAY_PREFIX = "holiday_";
 
     private static BigDecimal parsePrice(String value) {
@@ -139,8 +131,6 @@ public class AdminPricingController {
         }
         throw new BusinessException("Ô giá ngày lễ không hợp lệ");
     }
-
-    // ------------------------------------------------------------------ public holidays
 
     @GetMapping("/prices/holidays")
     public String holidays(Model model) {
@@ -203,7 +193,6 @@ public class AdminPricingController {
         return "admin/combos";
     }
 
-    /** What one portion of a combo takes from the stock; selling it then takes this from the cinema's stock. */
     @GetMapping("/combos/{id}/recipe")
     public String recipe(@PathVariable Long id, Model model) {
         model.addAttribute("combo", comboService.getById(id));

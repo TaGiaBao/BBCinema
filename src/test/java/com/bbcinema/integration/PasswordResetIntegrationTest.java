@@ -47,7 +47,6 @@ class PasswordResetIntegrationTest extends IntegrationTestBase {
                         .param("password", "NewPass@1").param("confirmPassword", "NewPass@1"))
                 .andExpect(redirectedUrl("/login"));
 
-        // The new password works, the old one does not, and the link cannot be used again.
         mvc.perform(post("/login").with(csrf()).param("email", member.getEmail()).param("password", "NewPass@1"))
                 .andExpect(redirectedUrl("/"));
         mvc.perform(post("/login").with(csrf()).param("email", member.getEmail()).param("password", "Secret@123"))

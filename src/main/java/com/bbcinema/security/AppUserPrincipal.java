@@ -9,7 +9,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.List;
 
-/** The logged-in user as Spring Security sees it. Controllers receive it with @AuthenticationPrincipal. */
 public class AppUserPrincipal implements UserDetails {
 
     private final Long id;

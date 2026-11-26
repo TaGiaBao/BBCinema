@@ -54,7 +54,7 @@ class AutoScheduleIntegrationTest extends IntegrationTestBase {
 
     @Test
     void planFillsRoomsWithoutClashesAndFollowsTheTimeRules() {
-        Showtime existing = showtimeTomorrow(); // 19:00 tomorrow in a new cinema with one room
+        Showtime existing = showtimeTomorrow();
         Movie horror = movie("Kinh dị", 100, AgeRating.T18, "Kinh dị");
         Movie cartoon = movie("Hoạt hình", 90, AgeRating.P, "Hoạt hình");
         LocalDate day = existing.getStartTime().toLocalDate();
@@ -68,16 +68,14 @@ class AutoScheduleIntegrationTest extends IntegrationTestBase {
         List<Planned> sorted = new ArrayList<>(plan);
         sorted.sort((a, b) -> a.start().compareTo(b.start()));
         for (int i = 1; i < sorted.size(); i++) {
-            assertThat(sorted.get(i).start()).isAfterOrEqualTo(sorted.get(i - 1).end()); // one room: no overlap
+            assertThat(sorted.get(i).start()).isAfterOrEqualTo(sorted.get(i - 1).end());
         }
         assertThat(plan).allSatisfy(p -> {
             assertThat(p.start().toLocalTime()).isBetween(LocalTime.of(8, 0), LocalTime.of(22, 30));
             assertThat(p.start().getMinute() % 5).isZero();
-            // The existing 19:00 showtime is kept and worked around.
             boolean clash = p.start().isBefore(existing.getEndTime()) && p.end().isAfter(existing.getStartTime());
             assertThat(clash).isFalse();
         });
-        // 18+ horror is never in the morning; the cartoon gets more daytime shows than the horror film.
         assertThat(plan).filteredOn(p -> p.movie().getId().equals(horror.getId()))
                 .allMatch(p -> !p.start().toLocalTime().isBefore(LocalTime.of(12, 0)));
         long cartoonDay = plan.stream().filter(p -> p.movie().getId().equals(cartoon.getId())
@@ -85,7 +83,6 @@ class AutoScheduleIntegrationTest extends IntegrationTestBase {
         long horrorDay = plan.stream().filter(p -> p.movie().getId().equals(horror.getId())
                 && p.start().toLocalTime().isBefore(LocalTime.of(17, 0))).count();
         assertThat(cartoonDay).isGreaterThan(horrorDay);
-        // Every chosen movie gets at least one show (variety penalty).
         assertThat(plan.stream().map(p -> p.movie().getId()).distinct().count()).isEqualTo(3);
         assertThat(plan).anyMatch(Planned::golden);
     }
@@ -112,7 +109,7 @@ class AutoScheduleIntegrationTest extends IntegrationTestBase {
         String page = mvc.perform(preview).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Lịch đề xuất")))
                 .andExpect(content().string(containsString("Tỷ lệ suất chiếu theo phim"))).andReturn().getResponse().getContentAsString();
-        long proposed = page.split("class=\"auto-slot", -1).length - 2; // minus the legend
+        long proposed = page.split("class=\"auto-slot", -1).length - 2;
         assertThat(proposed).isPositive();
 
         mvc.perform(save).andExpect(status().is3xxRedirection())
@@ -166,7 +163,7 @@ class AutoScheduleIntegrationTest extends IntegrationTestBase {
         m.setReleaseDate(day.minusDays(60));
         assertThat(AutoScheduleService.autoTier(m, day)).isEqualTo(3);
         m.setRatingCount(10);
-        m.setRatingAverage(4.5); // a well-loved older movie moves up a tier
+        m.setRatingAverage(4.5);
         assertThat(AutoScheduleService.autoTier(m, day)).isEqualTo(2);
     }
 
@@ -176,9 +173,9 @@ class AutoScheduleIntegrationTest extends IntegrationTestBase {
         cinema.setName("Rạp xếp lịch " + unique());
         cinema.setAddress("Hà Nội");
         cinema = cinemaRepository.save(cinema);
-        Room big = room(cinema, "Phòng A", 10, 14);    // 140 seats: 20 min cleaning
-        room(cinema, "Phòng B", 10, 12);               // 120 seats
-        room(cinema, "Phòng C", 9, 10);                // 90 seats: 15 min cleaning
+        Room big = room(cinema, "Phòng A", 10, 14);
+        room(cinema, "Phòng B", 10, 12);
+        room(cinema, "Phòng C", 9, 10);
         Movie blockbuster = released("Bom tấn", 120, AgeRating.T13, "Hành động", 3);
         Movie second = released("Phim tuần 3", 105, AgeRating.P, "Hài", 18);
         Movie old = released("Phim cũ", 95, AgeRating.P, "Tâm lý", 50);
@@ -191,7 +188,6 @@ class AutoScheduleIntegrationTest extends IntegrationTestBase {
 
         List<Planned> plan = autoScheduleService.plan(request);
 
-        // Each room: the next show starts after trailers + movie + cleaning for that room size.
         Map<String, List<Planned>> byRoom = plan.stream().collect(Collectors.groupingBy(p -> p.room().getName()));
         assertThat(byRoom).hasSize(3);
         byRoom.values().forEach(list -> {
@@ -202,10 +198,8 @@ class AutoScheduleIntegrationTest extends IntegrationTestBase {
                 assertThat(list.get(i).start()).isAfterOrEqualTo(prev.end().plusMinutes(cleaning));
             }
         });
-        // Prime-time anchor: the largest room starts its tier 1 movie at 19:00.
         assertThat(plan).anyMatch(p -> p.room().getId().equals(big.getId()) && p.start().equals(day.atTime(19, 0))
                 && p.movie().getId().equals(blockbuster.getId()));
-        // Lobby staggering: no two rooms start within 10 minutes of each other.
         for (Planned a : plan) {
             for (Planned b : plan) {
                 if (!a.room().getId().equals(b.room().getId())) {
@@ -218,7 +212,6 @@ class AutoScheduleIntegrationTest extends IntegrationTestBase {
         assertThat(plan).allSatisfy(p -> assertThat(p.start().getMinute() % 5).isZero());
         assertThat(plan).filteredOn(p -> p.movie().getId().equals(horror.getId()))
                 .allMatch(p -> !p.start().toLocalTime().isBefore(LocalTime.NOON));
-        // Shares: every movie is shown, the tier 1 movie most, and tier 1 owns more of prime time than tier 3.
         Map<Long, Long> shows = plan.stream().collect(Collectors.groupingBy(p -> p.movie().getId(), Collectors.counting()));
         assertThat(shows.keySet()).containsExactlyInAnyOrderElementsOf(ids);
         long top = shows.get(blockbuster.getId());

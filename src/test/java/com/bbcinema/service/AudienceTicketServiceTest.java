@@ -65,7 +65,7 @@ class AudienceTicketServiceTest {
         assertThat(AudienceTicketService.discountOn(DiscountType.PERCENT, BigDecimal.valueOf(20), BigDecimal.valueOf(75_000)))
                 .isEqualByComparingTo("15000");
         assertThat(AudienceTicketService.discountOn(DiscountType.PERCENT, BigDecimal.valueOf(30), BigDecimal.valueOf(75_000)))
-                .isEqualByComparingTo("22000"); // 22,500 -> 22,000
+                .isEqualByComparingTo("22000");
         assertThat(AudienceTicketService.discountOn(DiscountType.AMOUNT, BigDecimal.valueOf(25_000), BigDecimal.valueOf(60_000)))
                 .isEqualByComparingTo("25000");
         assertThat(AudienceTicketService.discountOn(DiscountType.AMOUNT, BigDecimal.valueOf(90_000), BigDecimal.valueOf(60_000)))

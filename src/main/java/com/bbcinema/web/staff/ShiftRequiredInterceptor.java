@@ -11,7 +11,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-/** Counter staff work inside a till shift: without an open one, every /staff page leads to "open shift". */
 @Component
 @RequiredArgsConstructor
 public class ShiftRequiredInterceptor implements HandlerInterceptor {

@@ -29,7 +29,6 @@ public class BookingCombo {
     @Column(nullable = false)
     private int quantity;
 
-    /** Price at the time of purchase, so later price changes do not alter old orders. */
     @Column(name = "unit_price", nullable = false, precision = 12, scale = 0)
     private BigDecimal unitPrice;
 

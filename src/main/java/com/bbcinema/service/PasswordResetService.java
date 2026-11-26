@@ -23,11 +23,6 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 
-/**
- * "Quên mật khẩu": e-mails a one-time link that lets the owner of the address choose a new password.
- * Only a SHA-256 hash of the token is stored, the link expires after {@link #LINK_LIFETIME} and works
- * once. Whether the address exists is never revealed to the person asking.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -42,7 +37,6 @@ public class PasswordResetService {
     private final AppProperties properties;
     private final Clock clock;
 
-    /** Starts a reset for this address if an active account has it; does nothing otherwise. */
     @Transactional
     public void requestReset(String email) {
         if (email == null || email.isBlank()) {
@@ -63,7 +57,6 @@ public class PasswordResetService {
         events.publishEvent(new PasswordResetRequestedEvent(user.getEmail(), user.getFullName(), link));
     }
 
-    /** True when the token belongs to an account and has not expired or been used. */
     @Transactional(readOnly = true)
     public boolean isValid(String token) {
         return findByToken(token).isPresent();
@@ -83,7 +76,6 @@ public class PasswordResetService {
         user.setResetTokenHash(null);
         user.setResetTokenExpiresAt(null);
         if (user.getEmailVerifiedAt() == null) {
-            // Opening a link mailed to the address proves the member owns it.
             user.setEmailVerifiedAt(LocalDateTime.now(clock));
         }
         log.info("Password reset for {}", user.getEmail());

@@ -11,7 +11,6 @@ import java.util.TimeZone;
 public class BbCinemaApplication {
 
     public static void main(String[] args) {
-        // Showtimes are local Vietnamese times; keep the JVM and JDBC in the same zone.
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
         SpringApplication.run(BbCinemaApplication.class, args);
     }

@@ -28,7 +28,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Failed-login limits on the three ways to sign in with a password, and the login cookie attributes. */
 class LoginSecurityIntegrationTest extends IntegrationTestBase {
 
     private static final String WRONG = "Email hoặc mật khẩu không đúng";
@@ -40,7 +39,6 @@ class LoginSecurityIntegrationTest extends IntegrationTestBase {
         loginAttempts.clear();
     }
 
-    /** Each test talks from its own address, so address counts never mix between tests. */
     private static RequestPostProcessor from(String ip) {
         return request -> {
             request.setRemoteAddr(ip);
@@ -69,7 +67,6 @@ class LoginSecurityIntegrationTest extends IntegrationTestBase {
         }
         customerLogin(member.getEmail().toUpperCase(), "wrong", "10.1.0.1")
                 .andExpect(content().string(containsString(LoginAttemptService.BLOCKED_MESSAGE)));
-        // Even the right password, from another address, is refused while blocked.
         customerLogin(member.getEmail(), "Secret@123", "10.1.0.2")
                 .andExpect(status().isOk())
                 .andExpect(cookie().doesNotExist("BB_TOKEN"))
@@ -157,7 +154,6 @@ class LoginSecurityIntegrationTest extends IntegrationTestBase {
     void oneAddressIsBlockedAfterTwentyFailures() throws Exception {
         String ip = "10.1.7.1";
         for (int i = 0; i < 20; i++) {
-            // A new email every time, so only the address limit can trigger.
             customerLogin("spray" + unique() + "@test.vn", "wrong", ip);
         }
         User member = member(20);
@@ -165,7 +161,6 @@ class LoginSecurityIntegrationTest extends IntegrationTestBase {
                 .andExpect(cookie().doesNotExist("BB_TOKEN"))
                 .andExpect(content().string(containsString(LoginAttemptService.BLOCKED_MESSAGE)));
         apiLogin(member.getEmail(), "Secret@123", ip).andExpect(status().isTooManyRequests());
-        // The same member from another address is fine.
         customerLogin(member.getEmail(), "Secret@123", "10.1.7.2").andExpect(cookie().exists("BB_TOKEN"));
     }
 
@@ -216,7 +211,6 @@ class LoginSecurityIntegrationTest extends IntegrationTestBase {
         } finally {
             pool.shutdownNow();
         }
-        // Only 5 passwords were checked: at most 4 answers say "wrong", every other one says "blocked".
         long wrong = answers.stream().filter(a -> a.contains(WRONG)).count();
         long blocked = answers.stream().filter(a -> a.contains(LoginAttemptService.BLOCKED_MESSAGE)).count();
         assertThat(wrong).isLessThanOrEqualTo(4);
@@ -232,8 +226,7 @@ class LoginSecurityIntegrationTest extends IntegrationTestBase {
         int before = loginAttempts.trackedKeys();
         customerLogin(huge, "wrong", "10.2.2.1").andExpect(content().string(containsString(WRONG)));
         apiLogin(huge, "wrong", "10.2.2.1").andExpect(status().is4xxClientError());
-        assertThat(loginAttempts.trackedKeys() - before).isEqualTo(1); // the address, not the email
-        // The API rejects such an email in validation already; 19 more on the web page make 20 for the address.
+        assertThat(loginAttempts.trackedKeys() - before).isEqualTo(1);
         for (int i = 0; i < 19; i++) {
             customerLogin(huge, "wrong", "10.2.2.1");
         }
@@ -263,7 +256,6 @@ class LoginSecurityIntegrationTest extends IntegrationTestBase {
             assertThatThrownBy(() -> shiftService.open(staff.getId(), null, manager.getEmail(), "wrong", BigDecimal.TEN))
                     .hasMessage(ShiftService.WRONG_MANAGER);
         }
-        // Same account, another spelling of the email: the fifth failure blocks it.
         assertThatThrownBy(() -> shiftService.open(staff.getId(), null, manager.getEmail().toUpperCase(), "wrong", BigDecimal.TEN))
                 .hasMessage(LoginAttemptService.BLOCKED_MESSAGE);
         internalLogin(manager.getEmail(), "Secret@123", "10.2.4.1")
@@ -281,7 +273,6 @@ class LoginSecurityIntegrationTest extends IntegrationTestBase {
         }
         assertThatThrownBy(() -> shiftService.open(staff.getId(), null, ghost, "whatever", BigDecimal.TEN))
                 .hasMessage(LoginAttemptService.BLOCKED_MESSAGE);
-        // A staff account is not a manager: its right password is refused like a wrong one.
         User other = account(Role.STAFF);
         assertThatThrownBy(() -> shiftService.open(staff.getId(), null, other.getEmail(), "Secret@123", BigDecimal.TEN))
                 .hasMessage(ShiftService.WRONG_MANAGER);

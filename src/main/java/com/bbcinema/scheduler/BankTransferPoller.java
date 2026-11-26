@@ -10,11 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
-/**
- * Every few seconds, while a bank transfer is waiting for its money, asks SePay for the transfers received since
- * the oldest one started and confirms the bookings they name. Polling (rather than a webhook) also works on a
- * laptop the internet cannot reach. Does nothing without a SePay token or when nothing is waiting.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -34,7 +29,6 @@ public class BankTransferPoller {
             return;
         }
         try {
-            // Two minutes earlier, in case the bank's clock and ours differ a little.
             for (SepayClient.Transaction t : sepayClient.incomingSince(oldest.minusMinutes(2))) {
                 if (bankTransferService.handleIncoming(t.content(), t.amountIn(), "SePay " + t.referenceNumber())) {
                     log.info("Bank transfer {} paid a booking", t.referenceNumber());

@@ -102,7 +102,6 @@ class AuditLogIntegrationTest extends IntegrationTestBase {
 
         List<AuditLog> rows = logOf(manager.getEmail());
         assertThat(rows).extracting(AuditLog::getAction).containsOnly("Đăng nhập nội bộ");
-        // Newest first: the successful attempt, then the wrong password.
         assertThat(rows).extracting(AuditLog::isSuccess).containsExactly(true, false);
         assertThat(rows.get(1).getActorId()).isNull();
         assertThat(rows.get(1).getDetail()).isNotBlank();

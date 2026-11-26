@@ -22,10 +22,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 
-/**
- * Till shifts at the counter: a manager opens the shift with the opening float, approves refunds, and closes
- * the shift after counting the drawer. Closing logs the staff member out and shows the shift report.
- */
 @Controller
 @RequiredArgsConstructor
 public class ShiftController {
@@ -39,7 +35,7 @@ public class ShiftController {
     @GetMapping(OPEN_PATH)
     public String openPage(@AuthenticationPrincipal AppUserPrincipal staff, Model model) {
         if (staff.getRole() != com.bbcinema.entity.enums.Role.STAFF) {
-            return "redirect:/staff/shifts"; // the counter manager does not sell, they look after the shifts
+            return "redirect:/staff/shifts";
         }
         if (shiftService.findOpen(staff.getId()).isPresent()) {
             return "redirect:/staff";
@@ -77,7 +73,6 @@ public class ShiftController {
         }).orElse("redirect:" + OPEN_PATH);
     }
 
-    /** The manager counted the drawer: the shift closes, the staff member is logged out and sees the report. */
     @Audited("Đóng ca")
     @PostMapping(CLOSE_PATH)
     public String close(@AuthenticationPrincipal AppUserPrincipal staff,
@@ -100,7 +95,6 @@ public class ShiftController {
         return "staff/shift-report";
     }
 
-    /** Counter manager at the counter: the open shifts of their cinema, e.g. one a staff member left open. */
     @GetMapping("/staff/shifts")
     public String openShifts(@AuthenticationPrincipal AppUserPrincipal manager, Model model) {
         if (manager.getRole() != com.bbcinema.entity.enums.Role.MANAGER) {
@@ -121,7 +115,7 @@ public class ShiftController {
         }
         model.addAttribute("summary", shiftService.summary(shift));
         model.addAttribute("closeAction", "/staff/shifts/" + id + "/close");
-        model.addAttribute("askManager", false); // the counter manager is the one signed in
+        model.addAttribute("askManager", false);
         model.addAttribute("menu", "shifts-open");
         return "staff/shift-close";
     }
@@ -142,7 +136,6 @@ public class ShiftController {
         }
     }
 
-    /** Cancelling a paid ticket at the counter: the manager approves, the cash comes out of this shift. */
     @Audited("Hoàn vé tại quầy")
     @PostMapping("/staff/tickets/{code}/refund")
     public String refund(@PathVariable String code, @AuthenticationPrincipal AppUserPrincipal staff,
@@ -161,7 +154,6 @@ public class ShiftController {
         return "redirect:/staff/checkin?code=" + code;
     }
 
-    /** Spring Security lets this through only when the logout was refused: the shift is still open. */
     @PostMapping("/logout")
     public String logoutRefused(RedirectAttributes redirect) {
         redirect.addFlashAttribute("error", "Bạn đang trong ca bán vé. Gọi quản lý để kết ca, hệ thống sẽ tự đăng xuất.");

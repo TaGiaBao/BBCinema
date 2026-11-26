@@ -148,7 +148,6 @@
     </div>
 </div>
 
-<!-- First visit (no BB_CINEMA cookie yet): ask where the visitor wants to watch. Customer site only. -->
 <div class="modal fade" id="cinemaChooser" tabindex="-1" aria-labelledby="cinemaChooserTitle" aria-hidden="true"
      th:if="${!cinemaChosen and !#lists.isEmpty(cinemas)}">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
@@ -182,7 +181,6 @@
 
 <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
 <script th:inline="javascript">
-    /* Texts for the page scripts (js.* in messages*.properties). */
     window.BB_T = /*[[${jsMessages}]]*/ {};
     window.bbT = function (key, fallback) { return (window.BB_T && window.BB_T[key]) || fallback; };
 </script>

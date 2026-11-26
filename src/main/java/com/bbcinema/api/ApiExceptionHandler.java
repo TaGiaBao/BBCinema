@@ -19,7 +19,6 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** One JSON error format for the whole REST API. */
 @RestControllerAdvice(basePackages = "com.bbcinema.api")
 public class ApiExceptionHandler {
 

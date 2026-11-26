@@ -15,14 +15,12 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Arrays;
 
-/** The audit log for the general manager: who did what in the internal area, filtered by person, role, day. */
 @Controller
 @RequestMapping("/admin/audit")
 @RequiredArgsConstructor
 public class AdminAuditController {
 
     static final int PAGE_SIZE = 30;
-    /** Without dates the page shows the last week. */
     static final int DEFAULT_DAYS = 7;
 
     private final AuditService auditService;

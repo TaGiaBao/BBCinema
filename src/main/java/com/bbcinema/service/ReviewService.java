@@ -20,10 +20,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Movie ratings. Only members who watched the movie (a paid ticket for a showtime that has started)
- * can rate it. The average and count are kept on the movie so lists can show them without extra queries.
- */
 @Service
 @RequiredArgsConstructor
 public class ReviewService {
@@ -48,7 +44,6 @@ public class ReviewService {
         return reviewRepository.findVisible(movieId, PageRequest.of(0, limit));
     }
 
-    /** Creates the member's review of the movie, or updates it if they already wrote one. */
     @Transactional
     public Review save(Long userId, Long movieId, int rating, String comment) {
         if (rating < 1 || rating > 5) {
@@ -98,7 +93,6 @@ public class ReviewService {
         movie.setRatingAverage(count == 0 ? null : Math.round(((Number) row[0]).doubleValue() * 10) / 10.0);
     }
 
-    /** Used by the demo data: adds a review without the "has watched" check. */
     @Transactional
     public void seed(User user, Movie movie, int rating, String comment) {
         Review r = new Review();

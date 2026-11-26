@@ -2,7 +2,6 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- Success / error message after a redirect -->
 <div th:fragment="flash" class="container mt-3" th:if="${success != null or error != null}">
     <div th:if="${success != null}" class="alert alert-success alert-dismissible fade show mb-0" role="alert">
         <i class="bi bi-check-circle-fill"></i> <span th:text="${success}">OK</span>
@@ -14,7 +13,6 @@
     </div>
 </div>
 
-<!-- Movie card with hover actions; "Mua vé" opens the showtime picker -->
 <div th:fragment="movieCard(movie)" class="movie-card">
     <div class="poster">
         <img th:src="${movie.posterPath != null ? movie.posterPath : '/images/no-image.svg'}" th:alt="${movie.title}" loading="lazy">
@@ -36,7 +34,6 @@
     </div>
 </div>
 
-<!-- "Upcoming movies you may like": the featured coming-soon list, shown on several pages -->
 <section th:fragment="comingSoonPicks(movies)" class="coming-soon-picks mt-5" th:if="${!#lists.isEmpty(movies)}"
          aria-labelledby="comingSoonPicksTitle">
     <div class="d-flex justify-content-between align-items-end mb-3">
@@ -48,7 +45,6 @@
     </div>
 </section>
 
-<!-- Pagination: needs ${page} (Spring Page) and a base URL with the current filters -->
 <nav th:fragment="pager(page, baseUrl)" th:if="${page.totalPages > 1}" th:aria-label="#{attr.phan_trang}" class="mt-4">
     <ul class="pagination justify-content-center">
         <li class="page-item" th:classappend="${page.first} ? 'disabled'">
@@ -63,7 +59,6 @@
     </ul>
 </nav>
 
-<!-- Booking progress -->
 <div th:fragment="steps(current)" class="steps mb-3">
     <span th:classappend="${current > 1} ? 'done' : (${current == 1} ? 'current')">[[#{ui.1_chon_ghe}]]</span>
     <span th:classappend="${current > 2} ? 'done' : (${current == 2} ? 'current')">[[#{ui.2_bap_nuoc}]]</span>
@@ -71,7 +66,6 @@
     <span th:classappend="${current == 4} ? 'current'">[[#{ui.4_nhan_ve}]]</span>
 </div>
 
-<!-- Booking summary sidebar -->
 <div th:fragment="summary(booking)" class="summary-card p-3">
     <div class="d-flex gap-3 mb-3">
         <img class="poster-sm" th:src="${booking.showtime.movie.posterPath}" th:alt="${booking.showtime.movie.title}">

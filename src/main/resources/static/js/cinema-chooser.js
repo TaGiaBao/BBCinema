@@ -1,9 +1,5 @@
-// First-visit cinema chooser. Loaded only while the visitor has no BB_CINEMA cookie. Picking a
-// cinema follows the normal /select-cinema link, which sets the cookie. "Dùng vị trí của tôi"
-// asks the browser for the position and picks the nearest cinema that has coordinates.
 (function () {
   'use strict';
-  // Translated text for the page language (window.bbT from layout/main.html), Vietnamese otherwise.
   const t = (key, fallback, ...args) => (window.bbT ? window.bbT(key, fallback) : fallback)
     .replace(/\{(\d)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m));
   const modalEl = document.getElementById('cinemaChooser');
@@ -24,11 +20,10 @@
     }
   }
 
-  // Closing without choosing keeps the default cinema; don't ask again on every page this visit.
   modalEl.addEventListener('hidden.bs.modal', () => {
     try {
       sessionStorage.setItem(DISMISS_KEY, '1');
-    } catch (e) { /* storage blocked: the dialog will simply show again */ }
+    } catch (e) { }
   });
 
   function setStatus(text, isError) {
@@ -36,7 +31,6 @@
     statusEl.className = 'small mb-3 ' + (isError ? 'text-danger' : 'text-muted');
   }
 
-  /** Great-circle distance in kilometres (haversine formula). */
   function distanceKm(lat1, lng1, lat2, lng2) {
     const rad = (d) => (d * Math.PI) / 180;
     const dLat = rad(lat2 - lat1);
@@ -57,7 +51,7 @@
       const badge = el.querySelector('[data-role="distance"]');
       badge.textContent = formatKm(km);
       badge.classList.remove('d-none');
-      list.appendChild(el); // nearest first
+      list.appendChild(el);
     });
     const nearest = ranked[0];
     nearest.el.classList.add('nearest');

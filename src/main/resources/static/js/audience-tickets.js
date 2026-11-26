@@ -1,7 +1,3 @@
-// Ticket type per seat on the counter sale page (staff/sell.html): adult, HSSV, child, senior. One select per chosen
-// seat, named audience_<showtime seat id>. The discount shown here is a preview worked out like
-// AudienceTicketService.discountOn; the server checks the rules (type on, holidays, P/K films, couple seats) and
-// prices the sale itself. counter-payment.js listens for "bb:audience-changed".
 (function () {
   'use strict';
   const form = document.getElementById('seatForm');
@@ -14,7 +10,6 @@
   const empty = panel.querySelector('[data-role="audience-empty"]');
   const seatTotalEl = document.getElementById('seatTotal');
   const money = (n) => n.toLocaleString('vi-VN') + 'đ';
-  /** Seat id -> chosen type, kept while the seat stays selected. */
   const chosen = new Map();
 
   function discountOn(option, price) {
@@ -33,7 +28,6 @@
     select.setAttribute('aria-label', 'Loại vé ghế ' + seat.dataset.label);
     template.content.querySelectorAll('option').forEach((o) => select.appendChild(o.cloneNode(true)));
     if (seat.dataset.type === 'COUPLE') {
-      // Couple seats are never discounted: only the adult ticket is left.
       select.querySelectorAll('option:not([value="ADULT"])').forEach((o) => { o.disabled = true; });
     }
     const previous = chosen.get(seat.dataset.id);
@@ -50,8 +44,6 @@
 
   function render() {
     const seats = Array.from(form.querySelectorAll('.seat.selected[data-id]'));
-    // seat-map.js rewrites the total on every poll: redraw only when the chosen seats changed, so an open select
-    // is not closed under staff's hand.
     const key = seats.map((s) => s.dataset.id).join(',');
     if (key === shownKey) {
       return;
@@ -96,12 +88,9 @@
     document.dispatchEvent(new CustomEvent('bb:audience-changed'));
   }
 
-  // seat-map.js rewrites the seat total whenever seats are picked, dropped or taken by someone else.
   if (seatTotalEl) {
     new MutationObserver(render).observe(seatTotalEl, { childList: true, characterData: true, subtree: true });
   }
-  // After a failed sale the server hands back "seatId:TYPE,...": pick those seats again (if still free) with
-  // their ticket types, so staff only fix what went wrong.
   (panel.dataset.keptSeats || '').split(',').forEach((pair) => {
     const [id, type] = pair.split(':');
     const seat = id && form.querySelector('.seat[data-id="' + id + '"]');
@@ -109,7 +98,7 @@
       return;
     }
     chosen.set(id, type || 'ADULT');
-    seat.click(); // seat-map.js selects it and updates the totals
+    seat.click();
   });
   render();
 })();

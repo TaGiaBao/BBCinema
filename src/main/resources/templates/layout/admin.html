@@ -20,7 +20,6 @@
             <a class="bb-logo" href="/"><span class="mark">BB</span><span class="word">BB<span>Cinema</span></span></a>
         </div>
         <nav>
-            <!-- General manager (ADMIN) and counter manager (MANAGER): day-to-day running. -->
             <div sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" class="contents">
                 <div class="group">Tổng quan</div>
                 <a href="/admin" th:classappend="${menu == 'dashboard'} ? 'active'"><i class="bi bi-graph-up"></i> Thống kê</a>
@@ -32,7 +31,6 @@
                 <a href="/admin/showtimes" th:classappend="${menu == 'showtimes'} ? 'active'"><i class="bi bi-calendar3"></i> Suất chiếu</a>
                 <a href="/admin/reviews" th:classappend="${menu == 'reviews'} ? 'active'"><i class="bi bi-star-half"></i> Đánh giá phim</a>
             </div>
-            <!-- General manager only: the chain, prices, marketing and accounts. -->
             <div sec:authorize="hasRole('ADMIN')" class="contents">
                 <div class="group">Chuỗi rạp</div>
                 <a href="/admin/cinemas" th:classappend="${menu == 'cinemas'} ? 'active'"><i class="bi bi-building"></i> Rạp và phòng</a>
@@ -46,7 +44,6 @@
                 <a href="/admin/users" th:classappend="${menu == 'users'} ? 'active'"><i class="bi bi-people"></i> Tài khoản</a>
                 <a href="/admin/audit" th:classappend="${menu == 'audit'} ? 'active'"><i class="bi bi-journal-text"></i> Nhật ký thao tác</a>
             </div>
-            <!-- The counter: staff sell and check tickets; the counter manager looks after the shifts in person. -->
             <div sec:authorize="hasAnyRole('STAFF', 'MANAGER')" class="contents">
                 <div class="group">Quầy vé</div>
                 <a href="/staff" sec:authorize="hasRole('STAFF')" th:classappend="${menu == 'staff'} ? 'active'"><i class="bi bi-shop"></i> Bán vé tại quầy</a>
@@ -73,7 +70,6 @@
                 <span class="small text-muted"><i class="bi bi-person-badge"></i>
                     <span th:text="${currentUser.fullName}">Tên</span> ·
                     <span th:text="${currentUser.role.label}">Vai trò</span></span>
-                <!-- During a till shift staff cannot log out: a manager closes the shift and counts the drawer. -->
                 <a class="btn btn-sm btn-amber" href="/staff/shift/close" th:if="${openShift != null}">
                     <i class="bi bi-cash-stack"></i> Kết ca</a>
                 <form th:action="@{/logout}" method="post" class="m-0" th:unless="${openShift != null}">

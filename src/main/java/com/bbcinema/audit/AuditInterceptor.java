@@ -22,21 +22,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Logs every controller action marked {@link Audited} once it has finished: who, what, on which record and
- * whether it worked. It failed when it threw, answered with an error status, redirected with an "error" flash
- * message, or showed its form again because the input was invalid. The flash message, when there is one,
- * becomes the detail ("Đã xoá phim ...").
- */
 @Component
 @RequiredArgsConstructor
 public class AuditInterceptor implements HandlerInterceptor {
 
-    /** An exception handler that turned the action's exception into a page puts the message here. */
     public static final String ERROR_ATTRIBUTE = AuditInterceptor.class.getName() + ".error";
 
     private static final String INVALID_ATTRIBUTE = AuditInterceptor.class.getName() + ".invalid";
-    /** Request parameters that name the record when the URL does not (check-in by code, new account). */
     private static final List<String> TARGET_PARAMS = List.of("code", "email");
 
     private final AuditService auditService;
@@ -92,7 +84,6 @@ public class AuditInterceptor implements HandlerInterceptor {
         return handler instanceof HandlerMethod method ? method.getMethodAnnotation(Audited.class) : null;
     }
 
-    /** The record acted on, from the URL ("id=12") or a naming parameter ("code=K7M2QX9P"). */
     @SuppressWarnings("unchecked")
     private static String target(HttpServletRequest request) {
         List<String> parts = new ArrayList<>();

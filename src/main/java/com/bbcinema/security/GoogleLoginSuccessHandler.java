@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
-/** After Google confirms who the visitor is: sign them in with our own JWT cookie and drop the session. */
 @Component
 @RequiredArgsConstructor
 public class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
@@ -34,7 +33,6 @@ public class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
         } catch (GoogleLoginService.GoogleLoginException e) {
             target = "/login?google=" + e.getCode();
         }
-        // The app is stateless: the session only carried the OAuth handshake.
         SecurityContextHolder.clearContext();
         HttpSession session = request.getSession(false);
         if (session != null) {

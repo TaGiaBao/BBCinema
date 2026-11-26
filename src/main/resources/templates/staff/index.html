@@ -11,7 +11,6 @@
             <button class="btn btn-navy" type="submit"><i class="bi bi-qr-code-scan"></i> Soát vé</button>
         </form>
     </div>
-    <!-- Running totals of the open till shift; the manager counts the drawer against them at closing. -->
     <div class="panel mb-3" th:if="${shiftSummary != null}" th:with="s=${shiftSummary}">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <h2 class="h6 mb-0"><i class="bi bi-cash-stack"></i> Ca hiện tại

@@ -7,10 +7,6 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/**
- * A birthday gift given to a member: the personal promotion code of that year. The unique key on (user, year) makes
- * issuing idempotent, even with two app instances or a birth date changed later in the year.
- */
 @Entity
 @Table(name = "birthday_rewards", uniqueConstraints = {
         @UniqueConstraint(name = "uk_birthday_rewards_user_year", columnNames = {"user_id", "reward_year"}),

@@ -34,7 +34,6 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
             """)
     List<Showtime> findForCinema(Long cinemaId, LocalDateTime from, LocalDateTime to);
 
-    /** Showtimes in the same room whose time range overlaps [start, end). */
     @Query("""
             select s from Showtime s join fetch s.movie
             where s.room.id = :roomId and s.cancelled = false
@@ -58,7 +57,6 @@ public interface ShowtimeRepository extends JpaRepository<Showtime, Long> {
             """)
     Page<Showtime> search(Long cinemaId, Long movieId, LocalDateTime from, LocalDateTime to, Pageable pageable);
 
-    /** Showtimes still on the schedule that start in [from, to). */
     @Query("""
             select s from Showtime s
             where s.cancelled = false and s.startTime >= :from and s.startTime < :to

@@ -5,6 +5,7 @@ import com.bbcinema.dto.request.HoldSeatsRequest;
 import com.bbcinema.dto.response.BookingResponse;
 import com.bbcinema.security.AppUserPrincipal;
 import com.bbcinema.service.BookingService;
+import com.bbcinema.service.MockPaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -24,6 +25,7 @@ import java.util.Map;
 public class BookingApiController {
 
     private final BookingService bookingService;
+    private final MockPaymentService mockPaymentService;
 
     @Operation(summary = "Giữ ghế, tạo đơn ở trạng thái chờ thanh toán")
     @PostMapping
@@ -69,7 +71,7 @@ public class BookingApiController {
     @Operation(summary = "Thanh toán thử (không qua cổng thanh toán)")
     @PostMapping("/{code}/pay")
     public BookingResponse pay(@PathVariable String code, @AuthenticationPrincipal AppUserPrincipal user) {
-        return BookingResponse.from(bookingService.payWithMock(code, user.getId()));
+        return BookingResponse.from(mockPaymentService.pay(code, user.getId()));
     }
 
     @Operation(summary = "Huỷ đơn (vé đã thanh toán chỉ huỷ được trước giờ chiếu 2 tiếng)")

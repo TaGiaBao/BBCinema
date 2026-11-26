@@ -12,7 +12,6 @@ import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V19 (birthday reward) applied with Flyway to a database already at V18 (H2 in MySQL mode). */
 class BirthdayMigrationTest {
 
     private static final String URL = "jdbc:h2:mem:flyway-check-v19;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
@@ -38,13 +37,11 @@ class BirthdayMigrationTest {
 
         try (Connection connection = DriverManager.getConnection(URL, "sa", "");
              Statement statement = connection.createStatement()) {
-            // Existing codes stay general (no owner) and percent-based.
             try (ResultSet rs = statement.executeQuery("select owner_id, discount_amount from promotions where id = 1")) {
                 assertThat(rs.next()).isTrue();
                 assertThat(rs.getObject(1)).isNull();
                 assertThat(rs.getObject(2)).isNull();
             }
-            // The gift starts turned off.
             try (ResultSet rs = statement.executeQuery(
                     "select enabled, discount_type, discount_value from birthday_reward_settings where id = 1")) {
                 assertThat(rs.next()).isTrue();
@@ -62,7 +59,6 @@ class BirthdayMigrationTest {
             assertThatThrownBy(() -> statement.execute(
                     "insert into birthday_rewards (user_id, reward_year, promotion_id, issued_at) values (1, 2026, 3, now())"))
                     .as("one gift per member and year").isInstanceOf(SQLException.class);
-            // Next year is a new gift.
             statement.execute("insert into birthday_rewards (user_id, reward_year, promotion_id, issued_at) values (1, 2027, 3, now())");
             assertThatThrownBy(() -> statement.execute(
                     "insert into birthday_rewards (user_id, reward_year, promotion_id, issued_at) values (2, 2027, 3, now())"))

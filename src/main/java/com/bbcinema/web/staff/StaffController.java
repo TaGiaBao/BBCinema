@@ -27,7 +27,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-/** Counter staff: sell tickets to walk-in customers and check tickets at the door. */
 @Controller
 @RequestMapping("/staff")
 @RequiredArgsConstructor
@@ -43,7 +42,6 @@ public class StaffController {
     private final com.bbcinema.service.AudienceTicketService audienceTicketService;
     private final Clock clock;
 
-    /** Shown when another action (refund, payment...) changed the booking between loading and saving it. */
     static final String CONCURRENT_UPDATE = "Vé vừa được cập nhật bởi thao tác khác, vui lòng thử lại.";
 
     private static final java.time.format.DateTimeFormatter PRINT_TIME =
@@ -55,7 +53,7 @@ public class StaffController {
                         @AuthenticationPrincipal AppUserPrincipal staff,
                         Model model) {
         if (staff.getRole() == com.bbcinema.entity.enums.Role.MANAGER) {
-            return "redirect:/staff/shifts"; // counter managers do not sell; they look after the shifts
+            return "redirect:/staff/shifts";
         }
         LocalDate today = LocalDate.now(clock);
         LocalDate selected = date == null ? today : date;
@@ -103,7 +101,7 @@ public class StaffController {
             Booking booking = bookingService.sellAtCounter(staff.getId(), showtimeId, form);
             String note = tierInsteadOfAudience(form, booking)
                     ? ". Giảm hạng thành viên có lợi hơn nên vé được tính giá thường kèm giảm hạng." : "";
-            if (booking.isPending()) { // bank transfer: wait for the money
+            if (booking.isPending()) {
                 if (!note.isEmpty()) {
                     redirect.addFlashAttribute("success", note.substring(2));
                 }
@@ -119,11 +117,6 @@ public class StaffController {
         }
     }
 
-    /**
-     * After a failed sale (e.g. not enough cash) the page loads again: give back the seats and their ticket types,
-     * so staff do not have to pick them again and an HSSV/senior ticket is not sold at the adult price by mistake.
-     * Only seat ids and type names go back; the page shows seats someone else took in the meantime as taken.
-     */
     static void keepSeats(CounterSaleForm form, Map<String, String> params, RedirectAttributes redirect) {
         if (form.getShowtimeSeatIds() == null || form.getShowtimeSeatIds().isEmpty()) {
             return;
@@ -147,7 +140,6 @@ public class StaffController {
         redirect.addFlashAttribute("keptSeats", kept.toString());
     }
 
-    /** Reads the per-seat selects named audience_<showtime seat id> into seat id -> ticket type. */
     static Map<Long, com.bbcinema.entity.enums.AudienceType> audiencesOf(Map<String, String> params) {
         Map<Long, com.bbcinema.entity.enums.AudienceType> out = new java.util.HashMap<>();
         params.forEach((key, value) -> {
@@ -162,17 +154,11 @@ public class StaffController {
         return out;
     }
 
-    /** Staff chose audience tickets but the member's tier discount was larger, so it was used instead. */
     private static boolean tierInsteadOfAudience(CounterSaleForm form, Booking booking) {
         boolean chosen = form.getSeatAudiences().values().stream().anyMatch(com.bbcinema.entity.enums.AudienceType::isDiscounted);
         return chosen && booking.getAudienceDiscount().signum() == 0 && booking.getTierDiscount().signum() > 0;
     }
 
-    /**
-     * After a failed sale the page loads again: give it back the member staff had attached (and whether they had
-     * confirmed the name), so the next try is not charged at full price by mistake. The page looks the code up
-     * again, so nothing here is trusted.
-     */
     private static void keepMember(CounterSaleForm form, RedirectAttributes redirect) {
         if (form.getMemberCode() == null || form.getMemberCode().isBlank()) {
             return;
@@ -183,16 +169,11 @@ public class StaffController {
                 "PHONE".equals(form.getMemberMatchedBy()) ? "PHONE" : "CODE");
     }
 
-    /**
-     * "Khách thành viên" panel of the sell page: finds a member by member code (typed or scanned) or phone number.
-     * POST, so the phone number stays out of URLs and access logs; the reply holds only what staff need.
-     */
     @PostMapping(value = "/members/lookup", produces = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public org.springframework.http.ResponseEntity<?> lookupMember(@RequestParam(name = "q", required = false) String query,
                                                                    @RequestParam(required = false) Long showtimeId) {
         try {
-            // The age that matters is the age on the day of the film, not today.
             LocalDate onDate = showtimeId == null ? null : showtimeService.getDetailed(showtimeId).getStartTime().toLocalDate();
             return org.springframework.http.ResponseEntity.ok(memberCodeService.lookupForCounter(query, onDate));
         } catch (NotFoundException e) {
@@ -202,8 +183,6 @@ public class StaffController {
             return org.springframework.http.ResponseEntity.unprocessableEntity().body(Map.of("message", e.getMessage()));
         }
     }
-
-    // ---------- bank transfer at the counter: the customer scans the QR on the counter screen
 
     @GetMapping("/bank-transfer/{code}")
     public String bankTransfer(@PathVariable String code, Model model) {
@@ -235,7 +214,6 @@ public class StaffController {
         return Map.of("status", bookingService.getByCode(code).getStatus().name());
     }
 
-    /** Staff saw the money arrive in the cinema's banking app. */
     @Audited("Xác nhận chuyển khoản")
     @PostMapping("/bank-transfer/{code}/confirm")
     public String confirmTransfer(@PathVariable String code, @AuthenticationPrincipal AppUserPrincipal staff,
@@ -263,7 +241,6 @@ public class StaffController {
         }
     }
 
-    /** The customer changed their mind: release the seats. */
     @Audited("Huỷ đơn chuyển khoản")
     @PostMapping("/bank-transfer/{code}/cancel")
     public String cancelTransfer(@PathVariable String code, @AuthenticationPrincipal AppUserPrincipal staff,
@@ -284,13 +261,11 @@ public class StaffController {
     public String ticket(@PathVariable String code, @RequestParam(required = false) String from, Model model) {
         Booking booking = bookingService.getByCode(code);
         model.addAttribute("booking", booking);
-        // Only a flag: the way back is always built from the booking code, never from the request.
         model.addAttribute("fromCheckin", "checkin".equals(from));
         model.addAttribute("payment", bookingService.paymentOf(booking));
         return "staff/ticket";
     }
 
-    /** Called by the "In vé" button just before the browser prints: one click counts as one print. */
     @Audited("In vé")
     @PostMapping("/tickets/{code}/printed")
     @ResponseBody

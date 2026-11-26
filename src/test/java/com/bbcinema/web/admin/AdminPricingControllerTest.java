@@ -18,7 +18,6 @@ import static org.mockito.Mockito.when;
 
 class AdminPricingControllerTest {
 
-    /** A dev database whose day_type column was not widened yet refuses the HOLIDAY row: a message, not a 500. */
     @Test
     void databaseRefusingTheSaveShowsAnError() {
         PricingService pricingService = mock(PricingService.class);

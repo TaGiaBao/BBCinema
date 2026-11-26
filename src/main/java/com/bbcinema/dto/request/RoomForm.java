@@ -6,7 +6,6 @@ import lombok.Data;
 @Data
 public class RoomForm {
 
-    /** Every room has at least rows A-I: A-E standard and F-I VIP. */
     public static final int MIN_ROWS = 9;
 
     @NotNull(message = "Vui lòng chọn rạp")
@@ -26,11 +25,9 @@ public class RoomForm {
     @Max(value = 30, message = "Tối đa 30 ghế mỗi hàng")
     private Integer seatsPerRow = 12;
 
-    /** Comma separated row letters for VIP seats. Rows F-I are VIP in the standard layout. */
     @Pattern(regexp = "^$|^[A-Za-z](\\s*,\\s*[A-Za-z])*$", message = "Nhập các chữ cái hàng, cách nhau bởi dấu phẩy. Ví dụ: F,G,H,I")
     private String vipRows = "F,G,H,I";
 
-    /** Row letter for couple seats; only the last row may hold them. */
     @Pattern(regexp = "^$|^[A-Za-z](\\s*,\\s*[A-Za-z])*$", message = "Nhập chữ cái của hàng cuối. Ví dụ: J")
     private String coupleRows = "J";
 }

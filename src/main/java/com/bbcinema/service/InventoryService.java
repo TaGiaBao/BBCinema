@@ -34,11 +34,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * Snack-bar stock per cinema. The counter manager enters what was delivered (a goods-received note) and the
- * general manager approves it; paid orders take their combos' ingredients out of the stock of the cinema where the
- * film is shown, and a refund puts them back. Stock on hand = approved notes + those movements.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -55,7 +50,6 @@ public class InventoryService {
     private final UserRepository userRepository;
     private final Clock clock;
 
-    /** One row of the stock table. */
     public record StockLine(InventoryItem item, BigDecimal received, BigDecimal used, BigDecimal onHand) {
         public boolean isOut() {
             return onHand.signum() <= 0;
@@ -70,7 +64,6 @@ public class InventoryService {
         return itemRepository.findByActiveTrueOrderByNameAsc();
     }
 
-    /** Received (approved notes), used (net of refunds) and on hand, for every item at a cinema. */
     public List<StockLine> stockLines(Long cinemaId) {
         Map<Long, BigDecimal> received = sums(requestRepository.stockOf(cinemaId));
         Map<Long, BigDecimal> moved = sums(movementRepository.totalsOf(cinemaId));
@@ -81,7 +74,6 @@ public class InventoryService {
         }).toList();
     }
 
-    /** Quantity on hand per item at a cinema. */
     public Map<InventoryItem, BigDecimal> stockOf(Long cinemaId) {
         Map<InventoryItem, BigDecimal> stock = new LinkedHashMap<>();
         stockLines(cinemaId).forEach(l -> stock.put(l.item(), l.onHand()));
@@ -96,15 +88,11 @@ public class InventoryService {
         return map;
     }
 
-    // ------------------------------------------------------------------ combos
-
-    /** Recipe of every combo, by combo id. */
     public Map<Long, List<ComboIngredient>> recipes() {
         return ingredientRepository.findAllByOrderByIdAsc().stream()
                 .collect(Collectors.groupingBy(i -> i.getCombo().getId(), LinkedHashMap::new, Collectors.toList()));
     }
 
-    /** The general manager sets what one portion of a combo uses; blank or 0 removes the item. */
     @Transactional
     public void saveRecipe(Long comboId, Map<Long, BigDecimal> quantities) {
         Combo combo = comboRepository.findById(comboId).orElseThrow(() -> new NotFoundException("Không tìm thấy combo"));
@@ -126,7 +114,6 @@ public class InventoryService {
         }
     }
 
-    /** What an order's combos take from the stock, per item. Combos without a recipe take nothing. */
     private Map<InventoryItem, BigDecimal> needs(List<BookingCombo> lines) {
         Map<InventoryItem, BigDecimal> needs = new LinkedHashMap<>();
         if (lines.isEmpty()) {
@@ -143,7 +130,6 @@ public class InventoryService {
         return needs;
     }
 
-    /** Refuses an order whose combos need more than the cinema has on hand. */
     public void checkAvailable(Cinema cinema, List<BookingCombo> lines) {
         Map<InventoryItem, BigDecimal> needs = needs(lines);
         if (needs.isEmpty()) {
@@ -160,7 +146,6 @@ public class InventoryService {
         }
     }
 
-    /** A paid order takes its combos' ingredients out of the stock of the cinema where it is shown. */
     @Transactional
     public void takeForOrder(Booking booking) {
         Cinema cinema = booking.getShowtime().getRoom().getCinema();
@@ -169,7 +154,6 @@ public class InventoryService {
                 movementRepository.save(movement(cinema, item, quantity.negate(), booking, "Bán combo, đơn " + booking.getCode(), now)));
     }
 
-    /** A refunded order puts back exactly what it took. */
     @Transactional
     public void returnForOrder(Booking booking) {
         LocalDateTime now = LocalDateTime.now(clock);
@@ -193,9 +177,6 @@ public class InventoryService {
         return m;
     }
 
-    // ------------------------------------------------------------------ goods-received notes
-
-    /** Notes the viewer may see: every cinema for the general manager, their own cinema for a counter manager. */
     public List<StockRequest> requestsFor(User viewer) {
         if (viewer.getRole() == Role.ADMIN) {
             return requestRepository.findTop100ByOrderByRequestedAtDesc();
@@ -207,7 +188,6 @@ public class InventoryService {
         return requestRepository.countByStatus(StockRequestStatus.PENDING);
     }
 
-    /** The counter manager records a delivery for their cinema; it waits for the general manager's approval. */
     @Transactional
     public StockRequest request(Long managerId, Map<Long, BigDecimal> quantities, String note) {
         User manager = user(managerId);
@@ -245,7 +225,6 @@ public class InventoryService {
         return request;
     }
 
-    /** The general manager approves (stock goes up) or rejects (with a reason) a pending note. */
     @Transactional
     public StockRequest review(Long requestId, Long adminId, boolean approve, String reviewNote) {
         User admin = user(adminId);
@@ -267,7 +246,6 @@ public class InventoryService {
         return request;
     }
 
-    /** The general manager adds an item to the stock list, counted in one of the standard units. */
     @Transactional
     public InventoryItem addItem(String name, String unit) {
         if (name == null || name.isBlank()) {

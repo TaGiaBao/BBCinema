@@ -9,7 +9,6 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 
-/** Creates one showtime per (date, time) pair: every date from {@code fromDate} to {@code toDate} at each listed time. */
 @Data
 public class ShowtimeForm {
 
@@ -26,14 +25,12 @@ public class ShowtimeForm {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate toDate;
 
-    /** Times separated by commas, e.g. "09:30, 13:00, 19:45". */
     @NotBlank(message = "Vui lòng nhập giờ chiếu")
     private String times;
 
     @NotNull
     private ScreenFormat format = ScreenFormat.TWO_D;
 
-    /** Null means: use the default for the movie (Vietnamese films in Vietnamese, others subtitled). */
     private ShowLanguage language;
 
     private boolean special;

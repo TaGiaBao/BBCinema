@@ -40,7 +40,6 @@ public class AuthApiController {
     @Operation(summary = "Đăng nhập, trả về access token (sai quá nhiều lần thì bị chặn tạm thời, mã 429)")
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
-        // Reserved before the password check (429 when blocked); an absurdly long email answers 401 at once.
         LoginAttemptService.Attempt attempt = loginAttempts.begin(request.email(), clientIp.of(http));
         Authentication auth;
         try {
@@ -66,7 +65,6 @@ public class AuthApiController {
                 user.getEmail(), user.getRole().name());
     }
 
-    /** Answer to a sign-up: the account works after the member opens the link mailed to them. */
     public record RegisterResponse(String email, String message) {
     }
 

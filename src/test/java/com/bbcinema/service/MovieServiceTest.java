@@ -29,7 +29,6 @@ class MovieServiceTest {
     @Test
     void featuredComingSoonPutsSoonestFirstAndLimitsTheList() {
         LocalDate d = LocalDate.of(2026, 12, 1);
-        // The repository returns the newest release first; the featured list wants the soonest first.
         when(repository.findByStatusOrderByReleaseDateDesc(MovieStatus.COMING_SOON)).thenReturn(List.of(
                 upcoming(1, d.plusDays(30)), upcoming(2, null), upcoming(3, d.plusDays(5)),
                 upcoming(4, d), upcoming(5, d.plusDays(10)), upcoming(6, d.plusDays(20))));

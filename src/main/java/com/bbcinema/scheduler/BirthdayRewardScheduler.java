@@ -8,10 +8,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * Gives members their birthday codes every morning (08:00 in app.timezone by default), and once when the application
- * starts, since a demo laptop is rarely running at 08:00. Tests turn both off (cron "-") and call the service directly.
- */
 @Slf4j
 @Component
 public class BirthdayRewardScheduler {

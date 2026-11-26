@@ -1,6 +1,3 @@
-// Staff ticket page: "In vé" logs the print on the server, then opens the browser's print dialog.
-// The ticket is printed exactly once per click, even when logging fails (closed shift, expired session,
-// no network...); the failure is then shown next to the button so staff know the print was not counted.
 (function () {
   'use strict';
   const button = document.querySelector('[data-role="print-ticket"]');
@@ -26,7 +23,7 @@
 
   button.addEventListener('click', function () {
     if (busy) {
-      return; // a double click is one print
+      return;
     }
     busy = true;
     button.disabled = true;
@@ -37,7 +34,6 @@
     const timer = setTimeout(function () { controller.abort(); }, TIMEOUT_MS);
     const headers = Object.assign({ Accept: 'application/json' }, window.bbCsrf ? window.bbCsrf() : {});
 
-    // redirect: 'manual' turns a redirect (closed shift, login page) into a failure instead of a 200 HTML page.
     fetch(button.dataset.printUrl, {
       method: 'POST', headers: headers, credentials: 'same-origin', redirect: 'manual', signal: controller.signal
     })

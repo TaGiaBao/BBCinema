@@ -8,7 +8,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-/** The birthday gift settings form on /admin/promotions/birthday. Cross-field rules are checked by the service. */
 @Data
 public class BirthdayRewardForm {
 

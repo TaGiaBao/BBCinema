@@ -41,7 +41,6 @@ public class HomeController {
         return "home";
     }
 
-    /** Remembers the chosen cinema in a cookie for a year, then goes back to the page the visitor was on. */
     @GetMapping("/select-cinema")
     public String selectCinema(@RequestParam Long id,
                                @RequestParam(defaultValue = "/") String redirect,
@@ -67,7 +66,6 @@ public class HomeController {
         return "prices";
     }
 
-    /** The four things a price depends on, used to draw the price tables. */
     public static void addPriceAxes(Model model) {
         model.addAttribute("formats", com.bbcinema.entity.enums.ScreenFormat.values());
         model.addAttribute("seatTypes", com.bbcinema.entity.enums.SeatType.values());
