@@ -1,0 +1,7 @@
+# Vulnerabilities the Trivy scan in CI may skip. Each entry needs a reason and a review date.
+
+# spring-webmvc 6.2.x: fixed only in Spring Framework 7.0.9 (Spring Boot 4), not in the 6.2 line.
+# BBCinema does not use XsltView or Server-Sent Events with view fragments, so neither applies.
+# Review when moving to Spring Boot 4.
+CVE-2026-47884 exp:2027-06-30
+CVE-2026-47890 exp:2027-06-30
